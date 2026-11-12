@@ -10,17 +10,22 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            Section("Fitbit") {
-                TextField("Client ID (dev.fitbit.com)", text: $clientID)
+            Section {
+                TextField("OAuth Client ID (Google Cloud)", text: $clientID)
                     .textFieldStyle(.roundedBorder)
                     .font(.callout.monospaced())
+                Text("Create an OAuth 2.0 Client ID of type \"Desktop app\" in Google Cloud Console, then allow Google Health API scopes: activity_and_fitness, health_metrics_and_measurements, sleep (readonly).")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
                 if state.connected {
-                    Button("Disconnect", role: .destructive) {
+                    Button("Reconnect", role: .destructive) {
                         state.disconnect()
                     }
                 }
+            } header: {
+                Text("Google Health")
             }
-            Section("Coach (LLM)") {
+            Section {
                 TextField("API base URL", text: $baseURL)
                     .textFieldStyle(.roundedBorder)
                     .font(.callout)
@@ -30,6 +35,8 @@ struct SettingsView: View {
                 SecureField("API key (stays on this Mac)", text: $apiKey)
                     .textFieldStyle(.roundedBorder)
                     .font(.callout)
+            } header: {
+                Text("Coach (LLM)")
             }
             HStack {
                 if saved {

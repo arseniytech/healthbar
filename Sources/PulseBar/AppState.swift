@@ -8,11 +8,10 @@ final class AppState: ObservableObject {
     @Published var connected = false
     @Published var loading = false
     @Published var error: String?
+    @Published var needsLink = false
 
     @Published var steps = 0
     @Published var stepsGoal = 10_000
-    @Published var calories: Int?
-    @Published var distanceKM: Double?
     @Published var activeMinutes: Int?
     @Published var restingHR: Int?
 
@@ -22,12 +21,11 @@ final class AppState: ObservableObject {
     // Coach
     @Published var tip: String?
     @Published var tipBusy = false
-    @Published var askText = ""
     @Published var showSettings = false
 
     var settings = SettingsStore()
 
-    private let api = FitbitAPI()
+    private let api = HealthAPI()
     private let coach = Coach()
 
     func startup() {
@@ -50,14 +48,20 @@ final class AppState: ObservableObject {
         Task {
             loading = true
             error = nil
+            needsLink = false
             do {
                 let token = try await OAuthFlow.run(clientID: settings.clientID)
                 Keychain.write("fitbit-token", token.raw)
                 api.setToken(token)
                 connected = true
+                do {
+                    try await api.verify()
+                } catch {
+                    // account linked check happens below on first data call too
+                }
                 await refresh()
             } catch {
-                self.error = "Fitbit auth failed: \(error.localizedDescription)"
+                self.error = "Auth failed: \(error.localizedDescription)"
             }
             loading = false
         }
@@ -73,27 +77,18 @@ final class AppState: ObservableObject {
     func refresh() async {
         loading = true
         error = nil
+        needsLink = false
         do {
-            let day = try await api.today()
-            steps = day.steps
-            stepsGoal = day.stepsGoal > 0 ? day.stepsGoal : 10_000
-            calories = day.calories
-            distanceKM = day.distanceKM
-            activeMinutes = day.activeMinutes
-
-            let detail = try await api.intradaySteps()
-            var perHour = Array(repeating: 0, count: 24)
-            for (i, v) in detail.enumerated() where i < 24 {
-                perHour[i] = v
-            }
-            stepsPerHour = perHour
-
-            if let hr = try? await api.heart() {
-                restingHR = hr
-            }
-            if let sleep = try? await api.sleep() {
-                sleepMinutes = sleep
-            }
+            try await api.verify()
+            let detail = try await api.stepsToday()
+            steps = detail.reduce(0, +)
+            stepsPerHour = detail
+            activeMinutes = try await api.activeMinutes()
+            restingHR = try await api.restingHR()
+            sleepMinutes = try await api.sleepMinutes()
+        } catch HealthAPI.APIError.notLinked {
+            needsLink = true
+            error = "Your Google account is not linked to Google Health. Open the link below and sign in with the same Google account you use in the Google Health app."
         } catch {
             self.error = error.localizedDescription
         }
@@ -107,7 +102,6 @@ final class AppState: ObservableObject {
                 tip = try await coach.tip(payload: CoachPayload(
                     steps: steps,
                     goal: stepsGoal,
-                    calories: calories,
                     activeMinutes: activeMinutes,
                     restingHR: restingHR,
                     sleepMinutes: sleepMinutes,

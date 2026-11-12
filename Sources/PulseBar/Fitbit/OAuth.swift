@@ -3,9 +3,9 @@ import CryptoKit
 import Network
 import AppKit
 
-// OAuth2 Authorization Code + PKCE against Fitbit, no client secret needed.
-// Flow: spin up a tiny localhost server -> open the system browser ->
-// Fitbit redirects to http://127.0.0.1:<port>/?code=... -> we grab it.
+// OAuth2 Authorization Code + PKCE against Google (installed-app flow,
+// no client secret). Flow: tiny localhost server -> system browser ->
+// Google redirects to http://127.0.0.1:<port>/?code=... -> we grab it.
 enum OAuthFlow {
 
     struct Token {
@@ -21,21 +21,27 @@ enum OAuthFlow {
         }
     }
 
+    static let scopes = [
+        "https://www.googleapis.com/auth/googlehealth.activity_and_fitness.readonly",
+        "https://www.googleapis.com/auth/googlehealth.health_metrics_and_measurements.readonly",
+        "https://www.googleapis.com/auth/googlehealth.sleep.readonly",
+    ]
+
     static func run(clientID: String) async throws -> Token {
         let verifier = base64URL(randomBytes(48))
         let challenge = base64URL(Data(SHA256.hash(data: Data(verifier.utf8))))
 
-        // pick a random free local port for the callback
         let server = try CallbackServer()
         let redirect = "http://127.0.0.1:\(server.port)/"
 
-        var comps = URLComponents(string: "https://www.fitbit.com/oauth2/authorize")!
+        var comps = URLComponents(string: "https://accounts.google.com/o/oauth2/v2/auth")!
         comps.queryItems = [
-            URLQueryItem(name: "response_type", value: "code"),
             URLQueryItem(name: "client_id", value: clientID),
             URLQueryItem(name: "redirect_uri", value: redirect),
-            URLQueryItem(name: "scope", value: "activity heartrate sleep profile"),
-            URLQueryItem(name: "expires_in", value: "28800"),
+            URLQueryItem(name: "response_type", value: "code"),
+            URLQueryItem(name: "scope", value: scopes.joined(separator: " ")),
+            URLQueryItem(name: "access_type", value: "offline"),
+            URLQueryItem(name: "prompt", value: "consent"),
             URLQueryItem(name: "code_challenge", value: challenge),
             URLQueryItem(name: "code_challenge_method", value: "S256"),
         ]
@@ -54,7 +60,7 @@ enum OAuthFlow {
             URLQueryItem(name: "redirect_uri", value: redirect),
         ]
 
-        var req = URLRequest(url: URL(string: "https://api.fitbit.com/oauth2/token")!)
+        var req = URLRequest(url: URL(string: "https://oauth2.googleapis.com/token")!)
         req.httpMethod = "POST"
         req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         req.httpBody = body.query?.data(using: .utf8)
@@ -79,7 +85,7 @@ enum OAuthFlow {
             URLQueryItem(name: "refresh_token", value: refreshToken),
         ]
 
-        var req = URLRequest(url: URL(string: "https://api.fitbit.com/oauth2/token")!)
+        var req = URLRequest(url: URL(string: "https://oauth2.googleapis.com/token")!)
         req.httpMethod = "POST"
         req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         req.httpBody = body.query?.data(using: .utf8)
@@ -103,7 +109,7 @@ enum OAuthFlow {
 
         var errorDescription: String? {
             switch self {
-            case .badURL: return "Could not build the Fitbit authorize URL"
+            case .badURL: return "Could not build the Google authorize URL"
             case .exchangeFailed(let detail): return "Token exchange failed (\(detail))"
             case .refreshFailed: return "Token refresh failed"
             }

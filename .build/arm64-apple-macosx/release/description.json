@@ -1,0 +1,409 @@
+{
+  "builtTestProducts" : [
+
+  ],
+  "copyCommands" : {
+
+  },
+  "explicitTargetDependencyImportCheckingMode" : {
+    "none" : {
+
+    }
+  },
+  "generatedSourceTargetSet" : [
+
+  ],
+  "pluginDescriptions" : [
+
+  ],
+  "swiftCommands" : {
+    "C.PulseBar-arm64-apple-macosx-release.module" : {
+      "executable" : "/Library/Developer/CommandLineTools/usr/bin/swiftc",
+      "fileList" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/sources",
+      "importPath" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/Modules",
+      "inputs" : [
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/AppState.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Charts/RingView.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Coach/Coach.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Coach/SettingsStore.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/ContentView.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Fitbit/HealthAPI.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Fitbit/Keychain.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Fitbit/OAuth.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/SettingsView.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/StatusBar.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/main.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/swift-version--1AB21518FC5DEDBE.txt"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/sources"
+        }
+      ],
+      "isLibrary" : false,
+      "moduleName" : "PulseBar",
+      "moduleOutputPath" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/Modules/PulseBar.swiftmodule",
+      "objects" : [
+        "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/AppState.swift.o",
+        "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/RingView.swift.o",
+        "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/Coach.swift.o",
+        "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/SettingsStore.swift.o",
+        "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/ContentView.swift.o",
+        "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/HealthAPI.swift.o",
+        "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/Keychain.swift.o",
+        "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/OAuth.swift.o",
+        "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/SettingsView.swift.o",
+        "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/StatusBar.swift.o",
+        "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/main.swift.o"
+      ],
+      "otherArguments" : [
+        "-target",
+        "arm64-apple-macosx14.0",
+        "-whole-module-optimization",
+        "-num-threads",
+        "10",
+        "-serialize-diagnostics",
+        "-O",
+        "-j10",
+        "-DSWIFT_PACKAGE",
+        "-DSWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
+        "-module-cache-path",
+        "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/ModuleCache",
+        "-parseable-output",
+        "-Xfrontend",
+        "-entry-point-function-name",
+        "-Xfrontend",
+        "PulseBar_main",
+        "-swift-version",
+        "5",
+        "-I",
+        "/Library/Developer/CommandLineTools/Library/Developer/Frameworks",
+        "-L",
+        "/Library/Developer/CommandLineTools/Library/Developer/Frameworks",
+        "-plugin-path",
+        "/Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing",
+        "-sdk",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
+        "-g",
+        "-Xcc",
+        "-isysroot",
+        "-Xcc",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
+        "-Xcc",
+        "-fPIC",
+        "-Xcc",
+        "-g",
+        "-package-name",
+        "pulsebar"
+      ],
+      "outputFileMapPath" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/output-file-map.json",
+      "outputs" : [
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/AppState.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/RingView.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/Coach.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/SettingsStore.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/ContentView.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/HealthAPI.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/Keychain.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/OAuth.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/SettingsView.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/StatusBar.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/main.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/Modules/PulseBar.swiftmodule"
+        }
+      ],
+      "prepareForIndexing" : false,
+      "sources" : [
+        "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/AppState.swift",
+        "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Charts/RingView.swift",
+        "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Coach/Coach.swift",
+        "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Coach/SettingsStore.swift",
+        "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/ContentView.swift",
+        "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Fitbit/HealthAPI.swift",
+        "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Fitbit/Keychain.swift",
+        "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Fitbit/OAuth.swift",
+        "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/SettingsView.swift",
+        "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/StatusBar.swift",
+        "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/main.swift"
+      ],
+      "tempsPath" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build",
+      "wholeModuleOptimization" : true
+    }
+  },
+  "swiftFrontendCommands" : {
+
+  },
+  "swiftTargetScanArgs" : {
+    "PulseBar" : [
+      "/Library/Developer/CommandLineTools/usr/bin/swiftc",
+      "-module-name",
+      "PulseBar",
+      "-package-name",
+      "pulsebar",
+      "-c",
+      "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/AppState.swift",
+      "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Charts/RingView.swift",
+      "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Coach/Coach.swift",
+      "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Coach/SettingsStore.swift",
+      "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/ContentView.swift",
+      "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Fitbit/HealthAPI.swift",
+      "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Fitbit/Keychain.swift",
+      "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Fitbit/OAuth.swift",
+      "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/SettingsView.swift",
+      "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/StatusBar.swift",
+      "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/main.swift",
+      "-I",
+      "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/Modules",
+      "-target",
+      "arm64-apple-macosx14.0",
+      "-whole-module-optimization",
+      "-num-threads",
+      "10",
+      "-serialize-diagnostics",
+      "-O",
+      "-j10",
+      "-DSWIFT_PACKAGE",
+      "-DSWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
+      "-module-cache-path",
+      "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/ModuleCache",
+      "-parseable-output",
+      "-Xfrontend",
+      "-entry-point-function-name",
+      "-Xfrontend",
+      "PulseBar_main",
+      "-swift-version",
+      "5",
+      "-I",
+      "/Library/Developer/CommandLineTools/Library/Developer/Frameworks",
+      "-L",
+      "/Library/Developer/CommandLineTools/Library/Developer/Frameworks",
+      "-plugin-path",
+      "/Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing",
+      "-sdk",
+      "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
+      "-g",
+      "-Xcc",
+      "-isysroot",
+      "-Xcc",
+      "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
+      "-Xcc",
+      "-fPIC",
+      "-Xcc",
+      "-g",
+      "-package-name",
+      "pulsebar",
+      "-driver-use-frontend-path",
+      "/Library/Developer/CommandLineTools/usr/bin/swiftc"
+    ]
+  },
+  "targetDependencyMap" : {
+    "PulseBar" : [
+
+    ]
+  },
+  "testDiscoveryCommands" : {
+
+  },
+  "testEntryPointCommands" : {
+
+  },
+  "traitConfiguration" : {
+    "default" : {
+
+    }
+  },
+  "writeCommands" : {
+    "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/sources" : {
+      "alwaysOutOfDate" : false,
+      "inputs" : [
+        {
+          "kind" : "virtual",
+          "name" : "<sources-file-list>"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/AppState.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Charts/RingView.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Coach/Coach.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Coach/SettingsStore.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/ContentView.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Fitbit/HealthAPI.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Fitbit/Keychain.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Fitbit/OAuth.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/SettingsView.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/StatusBar.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/main.swift"
+        }
+      ],
+      "outputFilePath" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/sources"
+    },
+    "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.product/Objects.LinkFileList" : {
+      "alwaysOutOfDate" : false,
+      "inputs" : [
+        {
+          "kind" : "virtual",
+          "name" : "<link-file-list>"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/AppState.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/Coach.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/ContentView.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/HealthAPI.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/Keychain.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/OAuth.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/RingView.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/SettingsStore.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/SettingsView.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/StatusBar.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/main.swift.o"
+        }
+      ],
+      "outputFilePath" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.product/Objects.LinkFileList"
+    },
+    "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/swift-version--1AB21518FC5DEDBE.txt" : {
+      "alwaysOutOfDate" : true,
+      "inputs" : [
+        {
+          "kind" : "virtual",
+          "name" : "<swift-get-version>"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Library/Developer/CommandLineTools/usr/bin/swiftc"
+        }
+      ],
+      "outputFilePath" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/swift-version--1AB21518FC5DEDBE.txt"
+    }
+  }
+}

@@ -78,12 +78,6 @@ struct ContentView: View {
             }
             VStack(alignment: .leading, spacing: 8) {
                 StatIcon(
-                    icon: "flame.fill",
-                    tint: .orange,
-                    value: state.distanceKM.map { String(format: "%.1f km", $0) } ?? "–",
-                    label: "distance"
-                )
-                StatIcon(
                     icon: "bolt.fill",
                     tint: .yellow,
                     value: state.activeMinutes.map { "\($0) min" } ?? "–",
@@ -94,6 +88,12 @@ struct ContentView: View {
                     tint: .pink,
                     value: state.restingHR.map { "\($0) bpm" } ?? "–",
                     label: "resting HR"
+                )
+                StatIcon(
+                    icon: "moon.stars.fill",
+                    tint: .indigo,
+                    value: state.sleepMinutes.map { String(format: "%.1f h", Double($0) / 60) } ?? "–",
+                    label: "sleep"
                 )
             }
         }
@@ -157,15 +157,21 @@ struct ContentView: View {
             Image(systemName: "heart.slash.fill")
                 .font(.system(size: 34))
                 .foregroundStyle(.secondary)
-            Text("Not connected to Fitbit")
+            Text("Not connected to Google Health")
                 .font(.headline)
-            if state.error != nil {
-                Text(state.error!)
+            if let error = state.error {
+                Text(error)
                     .font(.caption)
                     .foregroundStyle(.red)
-                    .lineLimit(3)
+                    .lineLimit(4)
+                    .multilineTextAlignment(.center)
             }
-            Button(state.loading ? "Connecting…" : "Connect Fitbit") {
+            if state.needsLink, let url = URL(string: "https://fitbit.google.com/auth/signup") {
+                Link("Link my Google account", destination: url)
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+            }
+            Button(state.loading ? "Connecting…" : "Connect Google Health") {
                 state.connect()
             }
             .disabled(state.loading)

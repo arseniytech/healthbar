@@ -1,0 +1,172 @@
+import Foundation
+
+// Client for the Google Health API v4 (the Fitbit successor).
+// Reads the data types the widget needs: steps, active minutes,
+// resting heart rate, sleep. Tokens refresh automatically on 401.
+final class HealthAPI {
+
+    private var access: String
+    private var refresh: String
+    private var clientID: String { UserDefaults.standard.string(forKey: "fitbitClientID") ?? "" }
+
+    private let base = "https://health.googleapis.com/v4"
+    private let session: URLSession
+
+    init() {
+        access = ""
+        refresh = ""
+        let cfg = URLSessionConfiguration.default
+        cfg.timeoutIntervalForRequest = 30
+        session = URLSession(configuration: cfg)
+    }
+
+    func setToken(_ token: OAuthFlow.Token) {
+        access = token.access
+        refresh = token.refresh
+    }
+
+    // Verifies the user's Google account is linked to Google Health.
+    // Throws .notLinked if the user still needs to sign up.
+    func verify() async throws {
+        _ = try await get("/users/me/identity")
+    }
+
+    // Steps today, bucketed per civil hour (0...23).
+    func stepsToday() async throws -> [Int] {
+        let today = todayString()
+        let json = try await get("/users/me/dataTypes/steps/dataPoints?filter=steps.interval.civil_start_time >= \"\(today)T00:00:00\" AND steps.interval.civil_start_time < \"\(tomorrowString())\"")
+        var perHour = Array(repeating: 0, count: 24)
+        for point in dataPoints(json) {
+            guard let steps = point["steps"] as? [String: Any] else { continue }
+            let hour = civilHour(steps["interval"] as? [String: Any])
+            let count = Int(steps["count"] as? String ?? "0") ?? 0
+            perHour[hour] += count
+        }
+        return perHour
+    }
+
+    // Active minutes today (fat-burn and up).
+    func activeMinutes() async throws -> Int? {
+        let today = todayString()
+        let json = try await get("/users/me/dataTypes/active-minutes/dataPoints?filter=active_minutes.interval.civil_start_time >= \"\(today)T00:00:00\" AND active_minutes.interval.civil_start_time < \"\(tomorrowString())\"")
+        var activeMinutes = 0
+        for point in dataPoints(json) {
+            guard let am = point["activeMinutes"] as? [String: Any],
+                  let levels = am["activeMinutesByActivityLevel"] as? [[String: Any]] else { continue }
+            for level in levels {
+                activeMinutes += Int(level["activeMinutes"] as? String ?? "") ?? 0
+            }
+        }
+        return activeMinutes
+    }
+
+    // Resting heart rate for today (daily record).
+    func restingHR() async throws -> Int? {
+        let json = try await get("/users/me/dataTypes/daily-resting-heart-rate/dataPoints?filter=daily_resting_heart_rate.date >= \"\(todayString())\"")
+        for point in dataPoints(json) {
+            guard let drhr = point["dailyRestingHeartRate"] as? [String: Any] else { continue }
+            if let bpm = Int(drhr["beatsPerMinute"] as? String ?? "") {
+                return bpm
+            }
+        }
+        return nil
+    }
+
+    // Previously slept minutes (latest session ending this morning).
+    func sleepMinutes() async throws -> Int? {
+        let yesterday = daysAgoString(1)
+        let json = try await get("/users/me/dataTypes/sleep/dataPoints:reconcile?filter=sleep.interval.civil_end_time >= \"\(yesterday)\"")
+        var best: Int?
+        for point in dataPoints(json) {
+            guard let sleep = point["sleep"] as? [String: Any],
+                  let summary = sleep["summary"] as? [String: Any],
+                  let min = Int(summary["minutesAsleep"] as? String ?? "") else { continue }
+            // take the most recent session with data
+            if min > 0 { best = min }
+        }
+        return best
+    }
+
+    private func dataPoints(_ json: [String: Any]) -> [[String: Any]] {
+        let points = json["dataPoints"] as? [[String: Any]] ?? []
+        // reconcile returns dataPointName instead of name, same rest shape
+        return points.reversed() // newest first
+    }
+
+    private func civilHour(_ interval: [String: Any]?) -> Int {
+        guard let interval,
+              let civil = interval["civilStartTime"] as? [String: Any],
+              let time = civil["time"] as? [String: Any] else { return 0 }
+        return time["hours"] as? Int ?? 0
+    }
+
+    private func todayString() -> String { daysAgoString(0) }
+
+    private func daysAgoString(_ days: Int) -> String {
+        let cal = Calendar.current
+        let date = cal.date(byAdding: .day, value: -days, to: Date()) ?? Date()
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd"
+        f.calendar = cal
+        return f.string(from: date)
+    }
+
+    private func tomorrowString() -> String {
+        let cal = Calendar.current
+        let date = cal.date(byAdding: .day, value: 1, to: Date()) ?? Date()
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd"
+        f.calendar = cal
+        return f.string(from: date)
+    }
+
+    private func get(_ path: String) async throws -> [String: Any] {
+        var req = URLRequest(url: URL(string: base + path)!)
+        req.setValue("Bearer \(access)", forHTTPHeaderField: "Authorization")
+        req.setValue("application/json", forHTTPHeaderField: "Accept")
+        let (data, resp) = try await session.data(for: req)
+        if let http = resp as? HTTPURLResponse, http.statusCode == 401 {
+            try await refreshToken()
+            var retry = URLRequest(url: URL(string: base + path)!)
+            retry.setValue("Bearer \(access)", forHTTPHeaderField: "Authorization")
+            retry.setValue("application/json", forHTTPHeaderField: "Accept")
+            let (data2, resp2) = try await session.data(for: retry)
+            try ensureOK(resp2, data2)
+            return try JSONSerialization.jsonObject(with: data2) as? [String: Any] ?? [:]
+        }
+        try ensureOK(resp, data)
+        return try JSONSerialization.jsonObject(with: data) as? [String: Any] ?? [:]
+    }
+
+    private func refreshToken() async throws {
+        let token = try await OAuthFlow.refresh(clientID: clientID, refreshToken: refresh)
+        access = token.access
+        refresh = token.refresh
+        Keychain.write("fitbit-token", token.raw)
+    }
+
+    private func ensureOK(_ resp: URLResponse, _ data: Data) throws {
+        guard let http = resp as? HTTPURLResponse else { return }
+        guard (200..<300).contains(http.statusCode) else {
+            if http.statusCode == 400 || http.statusCode == 412,
+               String(data: data, encoding: .utf8)?.contains("ACCOUNT_NOT_LINKED") == true {
+                throw APIError.notLinked
+            }
+            throw APIError.http(http.statusCode, String(data: data, encoding: .utf8) ?? "")
+        }
+    }
+
+    enum APIError: LocalizedError {
+        case http(Int, String)
+        case notLinked
+
+        var errorDescription: String? {
+            switch self {
+            case .http(let code, let body):
+                return "Google Health API error \(code): \(String(body.prefix(200)))"
+            case .notLinked:
+                return "Your Google account is not linked to Google Health yet"
+            }
+        }
+    }
+}

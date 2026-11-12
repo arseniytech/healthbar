@@ -3,7 +3,6 @@ import Foundation
 struct CoachPayload {
     var steps: Int
     var goal: Int
-    var calories: Int?
     var activeMinutes: Int?
     var restingHR: Int?
     var sleepMinutes: Int?
@@ -65,7 +64,7 @@ final class Coach {
 
     private static let systemPrompt = """
     You are the coach inside a Mac menu bar widget called PulseBar. \
-    You get a compact snapshot of the user's Fitbit day and write ONE \
+    You get a compact snapshot of the user's Google Health day and write ONE \
     short tip, 1-3 sentences, friendly, specific and actionable. \
     Reference the actual numbers where it helps. Never invent data that \
     is not in the snapshot. No emoji, no markdown, no "I". You are not \
@@ -74,9 +73,8 @@ final class Coach {
 
     private static func userPrompt(_ p: CoachPayload) -> String {
         let sleeping = p.sleepMinutes.map { "\($0) min asleep last sleep" } ?? "no sleep data yet"
-        let active = p.activeMinutes.map { "\($0) active min (fat burn+)" } ?? "n/a"
+        let active = p.activeMinutes.map { "\($0) active min" } ?? "n/a"
         let heart = p.restingHR.map { "\($0) bpm resting" } ?? "n/a"
-        let cal = p.calories.map { "\($0) kcal" } ?? "n/a"
 
         let busiest = p.stepsPerHour.enumerated().max { $0.element < $1.element }
         let busiestDesc = busiest.map { "busiest hour was \($0.offset):00 (\($0.element) steps)" } ?? "no intraday data"
@@ -84,7 +82,6 @@ final class Coach {
         return """
         Local time: \(p.hour):00
         Steps: \(p.steps) / \(p.goal) goal (\(p.goal > 0 ? String(Int(Double(p.steps) / Double(p.goal) * 100)) : "0")%)
-        Calories: \(cal)
         Active minutes: \(active)
         Resting HR: \(heart)
         Sleep: \(sleeping)
