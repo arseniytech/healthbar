@@ -10,6 +10,7 @@ struct ContentView: View {
                 stats
                 stepsChart
                 coach
+                chat
                 if state.loading { ProgressView().controlSize(.small) }
                 if let error = state.error {
                     Text(error)
@@ -52,6 +53,17 @@ struct ContentView: View {
                     .font(.headline)
             }
             Spacer()
+            if state.loading {
+                ProgressView().controlSize(.small).padding(.trailing, 6)
+            } else {
+                Button(action: { state.manualRefresh() }) {
+                    Image(systemName: "arrow.clockwise")
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                .help("Sync now")
+                .padding(.trailing, 6)
+            }
             if state.tipBusy {
                 ProgressView().controlSize(.small)
             }
@@ -179,6 +191,78 @@ struct ContentView: View {
             .tint(.green)
         }
         .frame(maxWidth: .infinity, minHeight: 180)
+    }
+private var chat: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if !state.chat.isEmpty {
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 6) {
+                            ForEach(state.chat) { msg in
+                                ChatBubble(msg: msg)
+                            }
+                        }
+                    }
+                    .frame(maxHeight: 150)
+                    .onChange(of: state.chat.count) { _ in
+                        if let last = state.chat.last {
+                            proxy.scrollTo(last.id, anchor: .bottom)
+                        }
+                    }
+                }
+            }
+            HStack(spacing: 6) {
+                TextField("Ask your coach…", text: $state.chatInput)
+                    .textFieldStyle(.plain)
+                    .font(.callout)
+                    .onSubmit { state.sendChat() }
+                    .disabled(state.chatBusy)
+                Button(action: { state.sendChat() }) {
+                    Image(systemName: "paperplane.fill")
+                        .font(.caption)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(state.chatInput.isEmpty ? Color.secondary : Color.indigo)
+                .disabled(state.chatInput.isEmpty || state.chatBusy)
+            }
+            .padding(8)
+            .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 8))
+            if state.chatBusy {
+                HStack(spacing: 6) {
+                    ProgressView().controlSize(.mini)
+                    Text("Coach is typing…")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+}
+
+private struct ChatBubble: View {
+    let msg: ChatMessage
+
+    var body: some View {
+        HStack {
+            if msg.role == "user" {
+                Spacer(minLength: 24)
+            }
+            Text(msg.text)
+                .font(.caption)
+                .lineSpacing(1.5)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 6)
+                .background(
+                    msg.role == "user"
+                        ? Color.indigo.opacity(0.15)
+                        : Color.gray.opacity(0.12),
+                    in: RoundedRectangle(cornerRadius: 8)
+                )
+            if msg.role == "assistant" {
+                Spacer(minLength: 24)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: msg.role == "user" ? .trailing : .leading)
     }
 }
 

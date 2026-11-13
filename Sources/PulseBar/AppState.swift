@@ -18,16 +18,28 @@ final class AppState: ObservableObject {
     @Published var stepsPerHour: [Int] = Array(repeating: 0, count: 24)
     @Published var sleepMinutes: Int?
 
+    // Profile / personalisation
+    @Published var age: Int?
+    @Published var weightKg: Double?
+    @Published var heightCm: Double?
+    @Published var bodyFat: Double?
+
     // Coach
     @Published var tip: String?
     @Published var tipBusy = false
     @Published var showSettings = false
+
+    // Chat
+    @Published var chat: [ChatMessage] = []
+    @Published var chatInput = ""
+    @Published var chatBusy = false
 
     var settings = SettingsStore()
 
     private let api = HealthAPI()
     private let coach = Coach()
     private var lastAutoRefresh: Date?
+    private var syncTimer: Timer?
 
     func startup() {
         settings.load()
@@ -43,6 +55,16 @@ final class AppState: ObservableObject {
         api.setToken(token)
         connected = true
         Task { await refresh() }
+        startSyncTimer()
+    }
+
+    // Keeps widget data fresh in the background (every 10 minutes).
+    private func startSyncTimer() {
+        syncTimer?.invalidate()
+        syncTimer = Timer.scheduledTimer(withTimeInterval: 600, repeats: true) { [weak self] _ in
+            guard let self, self.connected else { return }
+            Task { await self.refresh() }
+        }
     }
 
     // Called when the popover opens; refreshes at most once a minute.
@@ -54,6 +76,10 @@ final class AppState: ObservableObject {
         if tip == nil && !tipBusy && connected {
             refreshTip(force: false)
         }
+    }
+
+    func manualRefresh() {
+        Task { await refresh() }
     }
 
     func connect() {
@@ -96,6 +122,12 @@ final class AppState: ObservableObject {
             activeMinutes = try await api.activeMinutes()
             restingHR = try await api.restingHR()
             sleepMinutes = try await api.sleepMinutes()
+            let profile = try? await api.profile()
+            age = profile?.age
+            weightKg = profile?.weightKg
+            heightCm = profile?.heightCm
+            bodyFat = profile?.bodyFat
+            print("[app] profile: age=\(String(describing: age)), weight=\(String(describing: weightKg)), height=\(String(describing: heightCm)), fat=\(String(describing: bodyFat))")
             print("[app] data: steps=\(steps), active=\(String(describing: activeMinutes)), hr=\(String(describing: restingHR)), sleep=\(String(describing: sleepMinutes))")
         } catch HealthAPI.APIError.notLinked {
             needsLink = true
@@ -117,6 +149,10 @@ final class AppState: ObservableObject {
                     restingHR: restingHR,
                     sleepMinutes: sleepMinutes,
                     stepsPerHour: stepsPerHour,
+                    age: age,
+                    weightKg: weightKg,
+                    heightCm: heightCm,
+                    bodyFat: bodyFat,
                     hour: Calendar.current.component(.hour, from: Date())
                 ), force: force, settings: settings)
             } catch {
@@ -125,4 +161,39 @@ final class AppState: ObservableObject {
             tipBusy = false
         }
     }
+
+    func sendChat() {
+        let text = chatInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, !chatBusy else { return }
+        chatInput = ""
+        chat.append(ChatMessage(role: "user", text: text))
+        chatBusy = true
+        Task {
+            let reply = await coach.chat(
+                payload: CoachPayload(
+                    steps: steps,
+                    goal: stepsGoal,
+                    activeMinutes: activeMinutes,
+                    restingHR: restingHR,
+                    sleepMinutes: sleepMinutes,
+                    stepsPerHour: stepsPerHour,
+                    age: age,
+                    weightKg: weightKg,
+                    heightCm: heightCm,
+                    bodyFat: bodyFat,
+                    hour: Calendar.current.component(.hour, from: Date())
+                ),
+                history: chat,
+                settings: settings
+            )
+            chat.append(ChatMessage(role: "assistant", text: reply))
+            chatBusy = false
+        }
+    }
+}
+
+struct ChatMessage: Identifiable, Equatable {
+    let id = UUID()
+    let role: String
+    let text: String
 }

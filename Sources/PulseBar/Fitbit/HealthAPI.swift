@@ -87,6 +87,56 @@ final class HealthAPI {
         return best
     }
 
+    // "Who the coach is talking to" — profile from Google Health.
+    struct Profile {
+        var age: Int?
+        var weightKg: Double?
+        var heightCm: Double?
+        var bodyFat: Double?
+    }
+
+    func profile() async throws -> Profile {
+        var p = Profile()
+        // age comes from the profile resource
+        let prof = try? await get("/users/me/profile")
+        if let age = prof?["age"] as? Int, age > 0 {
+            p.age = age
+        }
+        // weight / height / body fat come from data points the user logged
+        let since = daysAgoString(30)
+
+        let weight = try? await get("/users/me/dataTypes/weight/dataPoints?\(encodedFilter("weight", since))")
+        for point in dataPoints(weight ?? [:]) {
+            guard let w = point["weight"] as? [String: Any],
+                  let grams = w["weightGrams"] as? Double else { continue }
+            p.weightKg = grams / 1000
+            break
+        }
+
+        let height = try? await get("/users/me/dataTypes/height/dataPoints?\(encodedFilter("height", since))")
+        for point in dataPoints(height ?? [:]) {
+            guard let h = point["height"] as? [String: Any],
+                  let mm = Int(h["heightMillimeters"] as? String ?? "") else { continue }
+            p.heightCm = Double(mm) / 10
+            break
+        }
+
+        let fat = try? await get("/users/me/dataTypes/body-fat/dataPoints?\(encodedFilter("body_fat", since))")
+        for point in dataPoints(fat ?? [:]) {
+            guard let bf = point["bodyFat"] as? [String: Any],
+                  let pct = bf["percentage"] as? Double else { continue }
+            p.bodyFat = pct
+            break
+        }
+
+        return p
+    }
+
+    private func encodedFilter(_ dataType: String, _ since: String) -> String {
+        let filter = "\(dataType).sample_time.civil_time >= \"\(since)\""
+        return "filter=\(filter.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? filter)"
+    }
+
     private func dataPoints(_ json: [String: Any]) -> [[String: Any]] {
         let points = json["dataPoints"] as? [[String: Any]] ?? []
         // reconcile returns dataPointName instead of name, same rest shape

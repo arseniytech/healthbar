@@ -7,12 +7,16 @@ struct CoachPayload {
     var restingHR: Int?
     var sleepMinutes: Int?
     var stepsPerHour: [Int]
+    var age: Int?
+    var weightKg: Double?
+    var heightCm: Double?
+    var bodyFat: Double?
     var hour: Int
 }
 
-// The little AI coach. Any OpenAI-compatible endpoint works (OpenAI,
+// The little AI coach. Any OpenAI-compatible endpoint works (Gemini,
 // DeepSeek, local Ollama...). Tips are cached for 15 minutes so opening
-// the popover doesn't hammer the API.
+// the popover doesn't hammer the API; the chat is never cached.
 final class Coach {
 
     private struct CacheEntry: Codable {
@@ -30,19 +34,107 @@ final class Coach {
             return cached.tip
         }
 
+        let text = try await complete(
+            settings: settings,
+            system: Self.systemPrompt + "\n\n" + Self.snapshot(payload),
+            user: "Write the tip.",
+            maxTokens: 220,
+            temperature: 0.8
+        )
+        saveCache(cacheKey, text)
+        return text
+    }
+
+    func chat(payload: CoachPayload, history: [ChatMessage], settings: SettingsStore) async -> String {
+        guard !settings.apiKey.isEmpty else {
+            return "Add an API key in settings to unlock the coach."
+        }
+        do {
+            let turns = history.suffix(14).map { ["role": $0.role, "content": $0.text] }
+            return try await complete(
+                settings: settings,
+                system: Self.systemPrompt + "\n\nHere is the user's current day snapshot:\n" + Self.snapshot(payload),
+                user: turns,
+                maxTokens: 400,
+                temperature: 0.9
+            )
+        } catch {
+            return "Sorry, the coach hit an error: \(error.localizedDescription)"
+        }
+    }
+
+    private static let systemPrompt = """
+    You are the coach inside a Mac menu bar widget called PulseBar. You coach \
+    this ONE person through their day with their tracker data. \
+    You get a compact snapshot of their Google Health day plus who they are. \
+    Write ONE short tip, 1-3 sentences, friendly, specific and actionable. \
+    Reference the actual numbers where it helps. Make it personal: use age, \
+    body metrics and the time of day to tailor the advice, but without being \
+    creepy. Never invent data that is not in the snapshot. No emoji, no \
+    markdown. Do not claim to be a doctor; keep health advice practical.
+    """
+
+    private static func snapshot(_ p: CoachPayload) -> String {
+        let sleeping = p.sleepMinutes.map { "\($0) min asleep last sleep" } ?? "no sleep data yet"
+        let active = p.activeMinutes.map { "\($0) active min" } ?? "n/a"
+        let heart = p.restingHR.map { "\($0) bpm resting" } ?? "n/a"
+        let profile = [
+            p.age.map { "\($0) years old" },
+            p.weightKg.map { String(format: "%.1f kg", $0) },
+            p.heightCm.map { String(format: "%.0f cm", $0) },
+            p.bodyFat.map { String(format: "%.0f%% body fat", $0) },
+        ].compactMap { $0 }
+
+        let busiest = p.stepsPerHour.enumerated().max { $0.element < $1.element }
+        let busiestDesc = busiest.map { "busiest hour was \($0.offset):00 (\($0.element) steps)" } ?? "no intraday data"
+
+        return """
+        User profile: \(profile.isEmpty ? "unknown (user hasn't set it yet)" : profile.joined(separator: ", "))
+        Local time: \(p.hour):00
+        Steps: \(p.steps) / \(p.goal) goal (\(p.goal > 0 ? String(Int(Double(p.steps) / Double(p.goal) * 100)) : "0")%)
+        Active minutes: \(active)
+        Resting HR: \(heart)
+        Sleep: \(sleeping)
+        \(busiestDesc)
+        """
+    }
+
+    private func complete(
+        settings: SettingsStore,
+        system: String,
+        user: String,
+        maxTokens: Int,
+        temperature: Double
+    ) async throws -> String {
+        try await complete(
+            settings: settings,
+            system: system,
+            user: [["role": "user", "content": user]],
+            maxTokens: maxTokens,
+            temperature: temperature
+        )
+    }
+
+    private func complete(
+        settings: SettingsStore,
+        system: String,
+        user: [[String: Any]],
+        maxTokens: Int,
+        temperature: Double
+    ) async throws -> String {
         var req = URLRequest(url: URL(string: settings.baseURL + "/chat/completions")!)
         req.httpMethod = "POST"
         req.setValue("Bearer \(settings.apiKey)", forHTTPHeaderField: "Authorization")
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
 
+        var messages: [[String: Any]] = [["role": "system", "content": system]]
+        messages.append(contentsOf: user)
+
         let body: [String: Any] = [
             "model": settings.model,
-            "max_tokens": 220,
-            "temperature": 0.8,
-            "messages": [
-                ["role": "system", "content": Self.systemPrompt],
-                ["role": "user", "content": Self.userPrompt(payload)],
-            ],
+            "max_tokens": maxTokens,
+            "temperature": temperature,
+            "messages": messages,
         ]
         req.httpBody = try JSONSerialization.data(withJSONObject: body)
 
@@ -56,38 +148,7 @@ final class Coach {
         guard let text = message?["content"] as? String else {
             throw CoachError.api("empty response")
         }
-
-        let tip = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        saveCache(cacheKey, tip)
-        return tip
-    }
-
-    private static let systemPrompt = """
-    You are the coach inside a Mac menu bar widget called PulseBar. \
-    You get a compact snapshot of the user's Google Health day and write ONE \
-    short tip, 1-3 sentences, friendly, specific and actionable. \
-    Reference the actual numbers where it helps. Never invent data that \
-    is not in the snapshot. No emoji, no markdown, no "I". You are not \
-    a doctor - if health is involved, stay practical.
-    """
-
-    private static func userPrompt(_ p: CoachPayload) -> String {
-        let sleeping = p.sleepMinutes.map { "\($0) min asleep last sleep" } ?? "no sleep data yet"
-        let active = p.activeMinutes.map { "\($0) active min" } ?? "n/a"
-        let heart = p.restingHR.map { "\($0) bpm resting" } ?? "n/a"
-
-        let busiest = p.stepsPerHour.enumerated().max { $0.element < $1.element }
-        let busiestDesc = busiest.map { "busiest hour was \($0.offset):00 (\($0.element) steps)" } ?? "no intraday data"
-
-        return """
-        Local time: \(p.hour):00
-        Steps: \(p.steps) / \(p.goal) goal (\(p.goal > 0 ? String(Int(Double(p.steps) / Double(p.goal) * 100)) : "0")%)
-        Active minutes: \(active)
-        Resting HR: \(heart)
-        Sleep: \(sleeping)
-        \(busiestDesc)
-        Write the tip.
-        """
+        return text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private func loadCache(_ key: String) -> CacheEntry? {
