@@ -48,11 +48,11 @@
         },
         {
           "kind" : "file",
-          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Fitbit/Keychain.swift"
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Fitbit/OAuth.swift"
         },
         {
           "kind" : "file",
-          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Fitbit/OAuth.swift"
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Fitbit/Secrets.swift"
         },
         {
           "kind" : "file",
@@ -85,8 +85,8 @@
         "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/SettingsStore.swift.o",
         "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/ContentView.swift.o",
         "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/HealthAPI.swift.o",
-        "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/Keychain.swift.o",
         "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/OAuth.swift.o",
+        "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/Secrets.swift.o",
         "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/SettingsView.swift.o",
         "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/StatusBar.swift.o",
         "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/main.swift.o"
@@ -159,11 +159,11 @@
         },
         {
           "kind" : "file",
-          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/Keychain.swift.o"
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/OAuth.swift.o"
         },
         {
           "kind" : "file",
-          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/OAuth.swift.o"
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/Secrets.swift.o"
         },
         {
           "kind" : "file",
@@ -190,8 +190,8 @@
         "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Coach/SettingsStore.swift",
         "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/ContentView.swift",
         "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Fitbit/HealthAPI.swift",
-        "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Fitbit/Keychain.swift",
         "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Fitbit/OAuth.swift",
+        "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Fitbit/Secrets.swift",
         "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/SettingsView.swift",
         "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/StatusBar.swift",
         "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/main.swift"
@@ -217,8 +217,8 @@
       "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Coach/SettingsStore.swift",
       "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/ContentView.swift",
       "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Fitbit/HealthAPI.swift",
-      "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Fitbit/Keychain.swift",
       "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Fitbit/OAuth.swift",
+      "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Fitbit/Secrets.swift",
       "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/SettingsView.swift",
       "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/StatusBar.swift",
       "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/main.swift",
@@ -316,11 +316,11 @@
         },
         {
           "kind" : "file",
-          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Fitbit/Keychain.swift"
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Fitbit/OAuth.swift"
         },
         {
           "kind" : "file",
-          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Fitbit/OAuth.swift"
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Fitbit/Secrets.swift"
         },
         {
           "kind" : "file",
@@ -362,15 +362,15 @@
         },
         {
           "kind" : "file",
-          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/Keychain.swift.o"
-        },
-        {
-          "kind" : "file",
           "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/OAuth.swift.o"
         },
         {
           "kind" : "file",
           "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/RingView.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/Secrets.swift.o"
         },
         {
           "kind" : "file",

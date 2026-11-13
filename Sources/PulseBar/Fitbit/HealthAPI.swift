@@ -200,7 +200,7 @@ final class HealthAPI {
         )
         access = token.access
         refresh = token.refresh
-        Keychain.write("fitbit-token", token.raw)
+        Secrets.write("fitbit-token", token.raw)
         print("[api] refresh ok")
     }
 

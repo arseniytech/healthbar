@@ -1,7 +1,7 @@
 import Foundation
 
 // Lightweight settings: fitbit client id + LLM endpoint. The API key
-// itself never touches UserDefaults, only the Keychain.
+// itself lives in the local secrets file, never in UserDefaults.
 struct SettingsStore {
 
     var clientID: String {
@@ -25,8 +25,8 @@ struct SettingsStore {
     }
 
     var apiKey: String {
-        get { Keychain.read("llm-key") ?? "" }
-        set { Keychain.write("llm-key", newValue) }
+        get { Secrets.read("llm-key") ?? "" }
+        set { Secrets.write("llm-key", newValue) }
     }
 
     func load() {}

@@ -47,15 +47,20 @@ final class AppState: ObservableObject {
             showSettings = true
             return
         }
-        guard let raw = Keychain.read("fitbit-token"),
-              let token = OAuthFlow.Token.parse(raw) else {
-            connected = false
-            return
+        Task {
+            let raw = Secrets.read("fitbit-token")
+            print("[startup] secrets read done, has token=\(raw != nil)")
+            guard let raw,
+                  let token = OAuthFlow.Token.parse(raw) else {
+                connected = false
+                return
+            }
+            api.setToken(token)
+            connected = true
+            print("[startup] token ok, refreshing...")
+            await refresh()
+            startSyncTimer()
         }
-        api.setToken(token)
-        connected = true
-        Task { await refresh() }
-        startSyncTimer()
     }
 
     // Keeps widget data fresh in the background (every 10 minutes).
@@ -90,7 +95,7 @@ final class AppState: ObservableObject {
             do {
                 let token = try await OAuthFlow.run(clientID: settings.clientID, clientSecret: settings.clientSecret)
                 print("[app] token ok")
-                Keychain.write("fitbit-token", token.raw)
+                Secrets.write("fitbit-token", token.raw)
                 api.setToken(token)
                 connected = true
                 await refresh()
@@ -103,7 +108,7 @@ final class AppState: ObservableObject {
     }
 
     func disconnect() {
-        Keychain.delete("fitbit-token")
+        Secrets.delete("fitbit-token")
         connected = false
         steps = 0
         tip = nil

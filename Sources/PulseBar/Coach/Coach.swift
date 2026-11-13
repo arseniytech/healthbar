@@ -27,7 +27,8 @@ final class Coach {
     private let ttl: TimeInterval = 15 * 60
 
     func tip(payload: CoachPayload, force: Bool, settings: SettingsStore) async throws -> String? {
-        guard !settings.apiKey.isEmpty else { return nil }
+        let apiKey = Secrets.read("llm-key") ?? ""
+        guard !apiKey.isEmpty else { return nil }
 
         let cacheKey = "\(payload.hour)-\(payload.steps)-\(payload.goal)"
         if !force, let cached = loadCache(cacheKey), Date().timeIntervalSince(cached.date) < ttl {
@@ -36,6 +37,7 @@ final class Coach {
 
         let text = try await complete(
             settings: settings,
+            apiKey: apiKey,
             system: Self.systemPrompt + "\n\n" + Self.snapshot(payload),
             user: "Write the tip.",
             maxTokens: 220,
@@ -46,13 +48,15 @@ final class Coach {
     }
 
     func chat(payload: CoachPayload, history: [ChatMessage], settings: SettingsStore) async -> String {
-        guard !settings.apiKey.isEmpty else {
+        let apiKey = Secrets.read("llm-key") ?? ""
+        guard !apiKey.isEmpty else {
             return "Add an API key in settings to unlock the coach."
         }
         do {
             let turns = history.suffix(14).map { ["role": $0.role, "content": $0.text] }
             return try await complete(
                 settings: settings,
+                apiKey: apiKey,
                 system: Self.systemPrompt + "\n\nHere is the user's current day snapshot:\n" + Self.snapshot(payload),
                 user: turns,
                 maxTokens: 400,
@@ -101,6 +105,7 @@ final class Coach {
 
     private func complete(
         settings: SettingsStore,
+        apiKey: String,
         system: String,
         user: String,
         maxTokens: Int,
@@ -108,6 +113,7 @@ final class Coach {
     ) async throws -> String {
         try await complete(
             settings: settings,
+            apiKey: apiKey,
             system: system,
             user: [["role": "user", "content": user]],
             maxTokens: maxTokens,
@@ -117,6 +123,7 @@ final class Coach {
 
     private func complete(
         settings: SettingsStore,
+        apiKey: String,
         system: String,
         user: [[String: Any]],
         maxTokens: Int,
@@ -124,7 +131,7 @@ final class Coach {
     ) async throws -> String {
         var req = URLRequest(url: URL(string: settings.baseURL + "/chat/completions")!)
         req.httpMethod = "POST"
-        req.setValue("Bearer \(settings.apiKey)", forHTTPHeaderField: "Authorization")
+        req.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
 
         var messages: [[String: Any]] = [["role": "system", "content": system]]
