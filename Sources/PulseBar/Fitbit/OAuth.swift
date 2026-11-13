@@ -27,11 +27,11 @@ enum OAuthFlow {
         "https://www.googleapis.com/auth/googlehealth.sleep.readonly",
     ]
 
-    static func run(clientID: String) async throws -> Token {
+    static func run(clientID: String, clientSecret: String = "") async throws -> Token {
         let verifier = base64URL(randomBytes(48))
         let challenge = base64URL(Data(SHA256.hash(data: Data(verifier.utf8))))
 
-        let server = try CallbackServer()
+        let server = try CallbackServer(port: freePort())
         let redirect = "http://127.0.0.1:\(server.port)/"
 
         var comps = URLComponents(string: "https://accounts.google.com/o/oauth2/v2/auth")!
@@ -47,9 +47,11 @@ enum OAuthFlow {
         ]
 
         guard let url = comps.url else { throw OAuthError.badURL }
+        print("[oauth] opening browser: \(url)")
         NSWorkspace.shared.open(url)
 
-        let code = try await server.waitForCode()
+        let code = try await server.waitForCode(timeout: 300)
+        print("[oauth] got code")
 
         var body = URLComponents()
         body.queryItems = [
@@ -59,6 +61,9 @@ enum OAuthFlow {
             URLQueryItem(name: "code_verifier", value: verifier),
             URLQueryItem(name: "redirect_uri", value: redirect),
         ]
+        if !clientSecret.isEmpty {
+            body.queryItems?.append(URLQueryItem(name: "client_secret", value: clientSecret))
+        }
 
         var req = URLRequest(url: URL(string: "https://oauth2.googleapis.com/token")!)
         req.httpMethod = "POST"
@@ -77,29 +82,39 @@ enum OAuthFlow {
         return Token(access: access, refresh: refresh)
     }
 
-    static func refresh(clientID: String, refreshToken: String) async throws -> Token {
+    static func refresh(clientID: String, clientSecret: String = "", refreshToken: String) async throws -> Token {
         var body = URLComponents()
         body.queryItems = [
             URLQueryItem(name: "client_id", value: clientID),
             URLQueryItem(name: "grant_type", value: "refresh_token"),
             URLQueryItem(name: "refresh_token", value: refreshToken),
         ]
+        if !clientSecret.isEmpty {
+            body.queryItems?.append(URLQueryItem(name: "client_secret", value: clientSecret))
+        }
 
         var req = URLRequest(url: URL(string: "https://oauth2.googleapis.com/token")!)
         req.httpMethod = "POST"
         req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         req.httpBody = body.query?.data(using: .utf8)
 
+        print("[oauth] refresh: posting to google (body len \(req.httpBody?.count ?? 0))")
         let (data, resp) = try await URLSession.shared.data(for: req)
+        print("[oauth] refresh: got response")
         guard let http = resp as? HTTPURLResponse, http.statusCode == 200 else {
+            let code = (resp as? HTTPURLResponse)?.statusCode ?? -1
+            let body = String(data: data, encoding: .utf8) ?? ""
+            print("[oauth] refresh FAILED: HTTP \(code) \(String(body.prefix(300)))")
             throw OAuthError.refreshFailed
         }
         let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
-        guard let access = json?["access_token"] as? String,
-              let refresh = json?["refresh_token"] as? String else {
+        guard let access = json?["access_token"] as? String else {
             throw OAuthError.refreshFailed
         }
-        return Token(access: access, refresh: refresh)
+        // Google does not always hand out a new refresh token on refresh;
+        // keep the existing one in that case.
+        let fresh = json?["refresh_token"] as? String
+        return Token(access: access, refresh: fresh ?? refreshToken)
     }
 
     enum OAuthError: LocalizedError {
@@ -116,7 +131,36 @@ enum OAuthFlow {
         }
     }
 
-    private static func randomBytes(_ count: Int) -> Data {
+    // Reserve a free loopback port up front so we can build the redirect URI
+// before the listener finishes binding.
+private static func freePort() throws -> UInt16 {
+    let fd = socket(AF_INET, SOCK_STREAM, 0)
+    guard fd >= 0 else { throw OAuthError.badURL }
+    defer { close(fd) }
+
+    var addr = sockaddr_in()
+    addr.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+    addr.sin_family = sa_family_t(AF_INET)
+    addr.sin_port = 0
+    addr.sin_addr.s_addr = inet_addr("127.0.0.1")
+    let bound = withUnsafePointer(to: &addr) {
+        $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+            bind(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+        }
+    }
+    guard bound == 0 else { throw OAuthError.badURL }
+
+    var len = socklen_t(MemoryLayout<sockaddr_in>.size)
+    let got = withUnsafeMutablePointer(to: &addr) {
+        $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+            getsockname(fd, $0, &len)
+        }
+    }
+    guard got == 0 else { throw OAuthError.badURL }
+    return UInt16(bigEndian: addr.sin_port)
+}
+
+private static func randomBytes(_ count: Int) -> Data {
         var bytes = [UInt8](repeating: 0, count: count)
         _ = SecRandomCopyBytes(kSecRandomDefault, count, &bytes)
         return Data(bytes)
@@ -139,9 +183,10 @@ private final class CallbackServer {
     private let codes: AsyncStream<String>
     private let continuation: AsyncStream<String>.Continuation
 
-    init() throws {
-        listener = try NWListener(using: .tcp, on: .any)
-        port = listener.port?.rawValue ?? 0
+    init(port: UInt16) throws {
+        guard let nwPort = NWEndpoint.Port(rawValue: port) else { throw OAuthFlow.OAuthError.badURL }
+        listener = try NWListener(using: .tcp, on: nwPort)
+        self.port = port
 
         var cont: AsyncStream<String>.Continuation?
         codes = AsyncStream { cont = $0 }
@@ -160,11 +205,26 @@ private final class CallbackServer {
         listener.start(queue: .global())
     }
 
-    func waitForCode() async throws -> String {
-        if let code = await codes.first(where: { _ in true }) {
-            return code
+    func waitForCode(timeout: TimeInterval) async throws -> String {
+        let result: String? = try await withThrowingTaskGroup(of: String?.self) { group -> String? in
+            group.addTask { () -> String? in
+                await self.codes.first(where: { _ in true })
+            }
+            group.addTask { () -> String? in
+                try? await Task.sleep(nanoseconds: UInt64(timeout * 1_000_000_000))
+                return nil
+            }
+            for try await value in group {
+                if let value, !value.isEmpty {
+                    return value
+                }
+            }
+            return nil
         }
-        throw OAuthFlow.OAuthError.exchangeFailed("the auth window closed before granting access")
+        guard let result else {
+            throw OAuthFlow.OAuthError.exchangeFailed("timed out waiting for the auth redirect")
+        }
+        return result
     }
 
     private func handle(_ conn: NWConnection) {

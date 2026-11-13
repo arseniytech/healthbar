@@ -126,23 +126,36 @@ final class HealthAPI {
         req.setValue("application/json", forHTTPHeaderField: "Accept")
         let (data, resp) = try await session.data(for: req)
         if let http = resp as? HTTPURLResponse, http.statusCode == 401 {
+            print("[api] 401, refreshing token...")
             try await refreshToken()
             var retry = URLRequest(url: URL(string: base + path)!)
             retry.setValue("Bearer \(access)", forHTTPHeaderField: "Authorization")
             retry.setValue("application/json", forHTTPHeaderField: "Accept")
             let (data2, resp2) = try await session.data(for: retry)
+            print("[api] retry status: \((resp2 as? HTTPURLResponse)?.statusCode ?? -1)")
             try ensureOK(resp2, data2)
             return try JSONSerialization.jsonObject(with: data2) as? [String: Any] ?? [:]
         }
+        print("[api] GET \(path) -> \(httpStatus(resp))")
         try ensureOK(resp, data)
         return try JSONSerialization.jsonObject(with: data) as? [String: Any] ?? [:]
     }
 
     private func refreshToken() async throws {
-        let token = try await OAuthFlow.refresh(clientID: clientID, refreshToken: refresh)
+        print("[api] refreshing refresh token...")
+        let token = try await OAuthFlow.refresh(
+            clientID: clientID,
+            clientSecret: UserDefaults.standard.string(forKey: "fitbitClientSecret") ?? "",
+            refreshToken: refresh
+        )
         access = token.access
         refresh = token.refresh
         Keychain.write("fitbit-token", token.raw)
+        print("[api] refresh ok")
+    }
+
+    private func httpStatus(_ resp: URLResponse) -> Int {
+        (resp as? HTTPURLResponse)?.statusCode ?? -1
     }
 
     private func ensureOK(_ resp: URLResponse, _ data: Data) throws {

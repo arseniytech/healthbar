@@ -3,6 +3,7 @@ import SwiftUI
 struct SettingsView: View {
     @EnvironmentObject var state: AppState
     @State private var clientID = ""
+    @State private var clientSecret = ""
     @State private var baseURL = ""
     @State private var model = ""
     @State private var apiKey = ""
@@ -14,7 +15,10 @@ struct SettingsView: View {
                 TextField("OAuth Client ID (Google Cloud)", text: $clientID)
                     .textFieldStyle(.roundedBorder)
                     .font(.callout.monospaced())
-                Text("Create an OAuth 2.0 Client ID of type \"Desktop app\" in Google Cloud Console, then allow Google Health API scopes: activity_and_fitness, health_metrics_and_measurements, sleep (readonly).")
+                SecureField("Client secret (Google Cloud)", text: $clientSecret)
+                    .textFieldStyle(.roundedBorder)
+                    .font(.callout.monospaced())
+                Text("Create an OAuth 2.0 Client ID of type \"Desktop app\" in Google Cloud Console, then allow Google Health API scopes: activity_and_fitness, health_metrics_and_measurements, sleep (readonly). The secret is in the downloaded credentials JSON (client_secret).")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                 if state.connected {
@@ -53,6 +57,7 @@ struct SettingsView: View {
         .frame(width: 360)
         .onAppear {
             clientID = state.settings.clientID
+            clientSecret = state.settings.clientSecret
             baseURL = state.settings.baseURL
             model = state.settings.model
             apiKey = state.settings.apiKey
@@ -61,6 +66,7 @@ struct SettingsView: View {
 
     private func save() {
         state.settings.clientID = clientID.trimmingCharacters(in: .whitespaces)
+        state.settings.clientSecret = clientSecret.trimmingCharacters(in: .whitespaces)
         state.settings.baseURL = baseURL.trimmingCharacters(in: .whitespaces)
         state.settings.model = model.trimmingCharacters(in: .whitespaces)
         state.settings.apiKey = apiKey.trimmingCharacters(in: .whitespaces)

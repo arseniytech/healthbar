@@ -9,6 +9,11 @@ struct SettingsStore {
         set { UserDefaults.standard.set(newValue, forKey: "fitbitClientID") }
     }
 
+    var clientSecret: String {
+        get { UserDefaults.standard.string(forKey: "fitbitClientSecret") ?? "" }
+        set { UserDefaults.standard.set(newValue, forKey: "fitbitClientSecret") }
+    }
+
     var baseURL: String {
         get { UserDefaults.standard.string(forKey: "llmBaseURL") ?? "https://api.openai.com/v1" }
         set { UserDefaults.standard.set(newValue, forKey: "llmBaseURL") }

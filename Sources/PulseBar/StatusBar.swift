@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let state = AppState()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        print("[app] didFinishLaunching")
         NSApp.setActivationPolicy(.accessory)
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -39,9 +40,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             popover.performClose(sender)
         } else {
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-            if state.tip == nil && !state.tipBusy && state.connected {
-                state.refreshTip(force: false)
-            }
+            state.onOpen()
             NSApp.activate(ignoringOtherApps: true)
         }
     }
