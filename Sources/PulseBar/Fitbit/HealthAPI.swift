@@ -31,7 +31,7 @@ final class HealthAPI {
         _ = try await get("/users/me/identity")
     }
 
-    // Steps today, bucketed per civil hour (0...23).
+    // Steps today, bucketed per civil hour (0...23) — used by the coach.
     func stepsToday() async throws -> [Int] {
         let today = todayString()
         let json = try await get("/users/me/dataTypes/steps/dataPoints?filter=steps.interval.civil_start_time >= \"\(today)T00:00:00\" AND steps.interval.civil_start_time < \"\(tomorrowString())\"")
@@ -43,6 +43,46 @@ final class HealthAPI {
             perHour[hour] += count
         }
         return perHour
+    }
+
+    // Steps for each of the last `days` calendar days, oldest first.
+    func stepsLast7Days() async throws -> [Int] {
+        let cal = Calendar.current
+        let today = cal.startOfDay(for: Date())
+        let start = cal.date(byAdding: .day, value: -6, to: today) ?? today
+        guard let end = cal.date(byAdding: .day, value: 1, to: today) else { return [] }
+
+        func civil(_ date: Date) -> [String: Any] {
+            let c = cal.dateComponents([.year, .month, .day], from: date)
+            return ["date": [
+                "year": c.year ?? 0,
+                "month": c.month ?? 1,
+                "day": c.day ?? 1,
+            ], "time": ["hours": 0, "minutes": 0]]
+        }
+
+        let body: [String: Any] = [
+            "range": ["start": civil(start), "end": civil(end)],
+            "windowSizeDays": 1,
+            "dataSourceFamily": "users/me/dataSourceFamilies/google-sources",
+        ]
+
+        let json = try await post("/users/me/dataTypes/steps/dataPoints:dailyRollUp", body: body)
+        var perDay = Array(repeating: 0, count: 7)
+        let points = json["rollupDataPoints"] as? [[String: Any]] ?? []
+        for point in points {
+            guard let civilStart = point["civilStartTime"] as? [String: Any],
+                  let d = civilStart["date"] as? [String: Any],
+                  let y = d["year"] as? Int, let m = d["month"] as? Int, let day = d["day"] as? Int else { continue }
+            var comps = DateComponents()
+            comps.year = y; comps.month = m; comps.day = day
+            guard let date = cal.date(from: comps) else { continue }
+            let offset = cal.dateComponents([.day], from: start, to: date).day ?? 0
+            guard (0..<7).contains(offset) else { continue }
+            let steps = Int((point["steps"] as? [String: Any])?["countSum"] as? String ?? "0") ?? 0
+            perDay[offset] = steps
+        }
+        return perDay
     }
 
     // Active minutes today (fat-burn and up).
@@ -171,22 +211,40 @@ final class HealthAPI {
     }
 
     private func get(_ path: String) async throws -> [String: Any] {
+        try await request(method: "GET", path: path, body: nil)
+    }
+
+    private func post(_ path: String, body: [String: Any]) async throws -> [String: Any] {
+        try await request(method: "POST", path: path, body: body)
+    }
+
+    private func request(method: String, path: String, body: [String: Any]?) async throws -> [String: Any] {
         var req = URLRequest(url: URL(string: base + path)!)
+        req.httpMethod = method
         req.setValue("Bearer \(access)", forHTTPHeaderField: "Authorization")
         req.setValue("application/json", forHTTPHeaderField: "Accept")
+        if let body {
+            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            req.httpBody = try JSONSerialization.data(withJSONObject: body)
+        }
         let (data, resp) = try await session.data(for: req)
         if let http = resp as? HTTPURLResponse, http.statusCode == 401 {
             print("[api] 401, refreshing token...")
             try await refreshToken()
             var retry = URLRequest(url: URL(string: base + path)!)
+            retry.httpMethod = method
             retry.setValue("Bearer \(access)", forHTTPHeaderField: "Authorization")
             retry.setValue("application/json", forHTTPHeaderField: "Accept")
+            if let body {
+                retry.setValue("application/json", forHTTPHeaderField: "Content-Type")
+                retry.httpBody = try JSONSerialization.data(withJSONObject: body)
+            }
             let (data2, resp2) = try await session.data(for: retry)
             print("[api] retry status: \((resp2 as? HTTPURLResponse)?.statusCode ?? -1)")
             try ensureOK(resp2, data2)
             return try JSONSerialization.jsonObject(with: data2) as? [String: Any] ?? [:]
         }
-        print("[api] GET \(path) -> \(httpStatus(resp))")
+        print("[api] \(method) \(path) -> \(httpStatus(resp))")
         try ensureOK(resp, data)
         return try JSONSerialization.jsonObject(with: data) as? [String: Any] ?? [:]
     }

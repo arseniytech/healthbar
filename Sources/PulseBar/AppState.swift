@@ -16,6 +16,7 @@ final class AppState: ObservableObject {
     @Published var restingHR: Int?
 
     @Published var stepsPerHour: [Int] = Array(repeating: 0, count: 24)
+    @Published var stepsPerDay: [Int] = Array(repeating: 0, count: 7)
     @Published var sleepMinutes: Int?
 
     // Profile / personalisation
@@ -124,6 +125,7 @@ final class AppState: ObservableObject {
             let detail = try await api.stepsToday()
             steps = detail.reduce(0, +)
             stepsPerHour = detail
+            stepsPerDay = (try? await api.stepsLast7Days()) ?? Array(repeating: 0, count: 7)
             activeMinutes = try await api.activeMinutes()
             restingHR = try await api.restingHR()
             sleepMinutes = try await api.sleepMinutes()

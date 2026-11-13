@@ -115,16 +115,15 @@ struct ContentView: View {
     private var stepsChart: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text("Steps by hour")
+                Text("Last 7 days")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                 Spacer()
-                Text("\(state.stepsPerHour.reduce(0, +)) total")
+                Text("\(state.stepsPerDay.reduce(0, +)) total")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
-            HourBarsView(values: state.stepsPerHour)
-                .frame(height: 44)
+            WeekBarsView(values: state.stepsPerDay)
         }
     }
 
