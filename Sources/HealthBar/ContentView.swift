@@ -67,6 +67,7 @@ struct StatRow: View {
 // 7-day bars
 struct WeekBars: View {
     let values: [Int]
+    var isSleep = false
 
     var body: some View {
         VStack(spacing: 4) {
@@ -103,11 +104,18 @@ struct WeekBars: View {
                             .frame(maxWidth: .infinity)
                     }
                 }
+                if isSleep, !values.isEmpty {
+                    Text("min")
+                        .font(.system(size: 9))
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, -2)
+                }
             }
         }
     }
 
-    private var daysLabel: [String] {
+    var daysLabel: [String] {
         let syms = Calendar.current.veryShortWeekdaySymbols
         let today = Calendar.current.component(.weekday, from: Date()) - 1
         return (0..<7).map {
@@ -211,9 +219,18 @@ struct ContentView: View {
                     WeekBars(values: state.stepsPerDay)
                 }
             } else {
-                Text("No 7-day data yet")
+                Text("No step data yet")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
+            }
+
+            if !state.sleepPerDay.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Sleep (last 7 days)")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                    WeekBars(values: state.sleepPerDay, isSleep: true)
+                }
             }
         }
     }

@@ -10,6 +10,12 @@ final class HealthAPI {
     private var clientID: String { UserDefaults.standard.string(forKey: "fitbitClientID") ?? "" }
 
     private let base = "https://health.googleapis.com/v4"
+    private static let sleepFmt: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd'T'HH:mm:ssX"
+        f.locale = Locale(identifier: "en_US_POSIX")
+        return f
+    }()
     private let session: URLSession
 
     init() {
@@ -161,6 +167,46 @@ final class HealthAPI {
         }
         print("[api] sleep total: \(best.map { "\($0) min" } ?? "none")")
         return best
+    }
+
+    // Sleep minutes for each of the last 7 days (manual aggregation from reconcile).
+    func sleepLast7Days() async throws -> [Int] {
+        let cal = Calendar.current
+        let today = cal.startOfDay(for: Date())
+        let weekStart = cal.date(byAdding: .day, value: -6, to: today) ?? today
+
+        // Fetch a week of sleep data
+        let filter = "sleep.interval.civil_end_time >= \"\(daysAgoString(6))\""
+        print("[api] sleep 7d filter: \(filter)")
+        let json = try await get("/users/me/dataTypes/sleep/dataPoints:reconcile?filter=\(filter)")
+        var perDay = [Int](repeating: 0, count: 7)
+        print("[api] sleep 7d: processing \(dataPoints(json).count) points")
+        for point in dataPoints(json) {
+            guard let sleep = point["sleep"] as? [String: Any],
+                  let interval = sleep["interval"] as? [String: Any],
+                  let endStr = interval["endTime"] as? String,
+                  let startStr = interval["startTime"] as? String else {
+                print("[api] sleep 7d: skipping point - missing data")
+                continue
+            }
+            guard let end = HealthAPI.sleepFmt.date(from: endStr),
+                  let start = HealthAPI.sleepFmt.date(from: startStr) else {
+                print("[api] sleep 7d: failed to parse \(startStr) -> \(endStr)")
+                continue
+            }
+            let ed = cal.dateComponents([.year, .month, .day], from: end)
+            let dayOfSess = cal.date(from: ed) ?? end
+            let dayOffset = cal.dateComponents([.day], from: weekStart, to: dayOfSess).day ?? 0
+            guard (0..<7).contains(dayOffset) else {
+                print("[api] sleep 7d: dayOffset=\(dayOffset) out of range for end=\(endStr)")
+                continue
+            }
+            let mins = Int(end.timeIntervalSince(start) / 60)
+            print("[api] sleep 7d: day=\(dayOffset) mins=\(mins) end=\(endStr)")
+            if mins > 0 { perDay[dayOffset] = max(perDay[dayOffset], mins) }
+        }
+        print("[api] sleep 7d result: \(perDay)")
+        return perDay
     }
 
     // "Who the coach is talking to" — profile from Google Health.
