@@ -31,18 +31,34 @@ final class HealthAPI {
         _ = try await get("/users/me/identity")
     }
 
-    // Steps today, bucketed per civil hour (0...23) — used by the coach.
+    // Steps today — uses dailyRollUp for accurate sum.
     func stepsToday() async throws -> [Int] {
-        let today = todayString()
-        let json = try await get("/users/me/dataTypes/steps/dataPoints?filter=steps.interval.civil_start_time >= \"\(today)T00:00:00\" AND steps.interval.civil_start_time < \"\(tomorrowString())\"")
-        var perHour = Array(repeating: 0, count: 24)
-        for point in dataPoints(json) {
-            guard let steps = point["steps"] as? [String: Any] else { continue }
-            let hour = civilHour(steps["interval"] as? [String: Any])
-            let count = Int(steps["count"] as? String ?? "0") ?? 0
-            perHour[hour] += count
+        let cal = Calendar.current
+        let d = cal.dateComponents([.year, .month, .day], from: Date())
+        let tomorrow = cal.date(byAdding: .day, value: 1, to: cal.date(from: d)!)!
+        let td = cal.dateComponents([.year, .month, .day], from: tomorrow)
+        let json = try await post("/users/me/dataTypes/steps/dataPoints:dailyRollUp", body: [
+            "range": [
+                "start": ["date": ["year": d.year!, "month": d.month!, "day": d.day!]],
+                "end": ["date": ["year": td.year!, "month": td.month!, "day": td.day!]],
+            ],
+            "windowSizeDays": 1,
+        ])
+        guard let points = json["rollupDataPoints"] as? [[String: Any]] else {
+            return [0] + [Int](repeating: 0, count: 23)
         }
-        return perHour
+        for point in points {
+            guard let cs = point["civilStartTime"] as? [String: Any],
+                  let ds = cs["date"] as? [String: Any],
+                  let pd = ds["day"] as? Int,
+                  pd == d.day else { continue }
+            if let steps = point["steps"] as? [String: Any],
+               let count = Int(steps["countSum"] as? String ?? "") {
+                print("[api] steps today: \(count)")
+                return [count] + [Int](repeating: 0, count: 23)
+            }
+        }
+        return [0] + [Int](repeating: 0, count: 23)
     }
 
     // Steps for each of the last `days` calendar days, oldest first.
@@ -79,7 +95,10 @@ final class HealthAPI {
             guard let date = cal.date(from: comps) else { continue }
             let offset = cal.dateComponents([.day], from: start, to: date).day ?? 0
             guard (0..<7).contains(offset) else { continue }
-            let steps = Int((point["steps"] as? [String: Any])?["countSum"] as? String ?? "0") ?? 0
+            // steps can be countSum (number) or countTotal (string)
+            let stepsRaw = point["steps"] as? [String: Any]
+            let count = stepsRaw?["countSum"] as? String ?? stepsRaw?["count"] as? String ?? ""
+            let steps = Int(count) ?? 0
             perDay[offset] = steps
         }
         return perDay
@@ -89,15 +108,17 @@ final class HealthAPI {
     func activeMinutes() async throws -> Int? {
         let today = todayString()
         let json = try await get("/users/me/dataTypes/active-minutes/dataPoints?filter=active_minutes.interval.civil_start_time >= \"\(today)T00:00:00\" AND active_minutes.interval.civil_start_time < \"\(tomorrowString())\"")
-        var activeMinutes = 0
+        var total = 0
         for point in dataPoints(json) {
             guard let am = point["activeMinutes"] as? [String: Any],
                   let levels = am["activeMinutesByActivityLevel"] as? [[String: Any]] else { continue }
             for level in levels {
-                activeMinutes += Int(level["activeMinutes"] as? String ?? "") ?? 0
+                if let mins = Int(level["activeMinutes"] as? String ?? "") {
+                    total += mins
+                }
             }
         }
-        return activeMinutes
+        return total > 0 ? total : nil
     }
 
     // Resting heart rate for today (daily record).
@@ -115,15 +136,31 @@ final class HealthAPI {
     // Previously slept minutes (latest session ending this morning).
     func sleepMinutes() async throws -> Int? {
         let yesterday = daysAgoString(1)
+        print("[api] fetching sleep...")
         let json = try await get("/users/me/dataTypes/sleep/dataPoints:reconcile?filter=sleep.interval.civil_end_time >= \"\(yesterday)\"")
         var best: Int?
         for point in dataPoints(json) {
             guard let sleep = point["sleep"] as? [String: Any],
-                  let summary = sleep["summary"] as? [String: Any],
-                  let min = Int(summary["minutesAsleep"] as? String ?? "") else { continue }
-            // take the most recent session with data
-            if min > 0 { best = min }
+                  let stages = sleep["stages"] as? [[String: Any]] else {
+                print("[api] sleep point missing stages")
+                continue
+            }
+            // count minutes from ASLEEP + REM + LIGHT + DEEP stages
+            var minutes = 0
+            for stage in stages {
+                guard let start = stage["startTime"] as? String,
+                      let end = stage["endTime"] as? String else { continue }
+                let formatter = ISO8601DateFormatter()
+                formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+                guard let sDate = formatter.date(from: start),
+                      let eDate = formatter.date(from: end) else { continue }
+                let diff = eDate.timeIntervalSince(sDate) / 60
+                if diff > 0 { minutes += Int(diff) }
+            }
+            print("[api] sleep session: \(minutes) min")
+            if minutes > 0 { best = max(best ?? 0, minutes) }
         }
+        print("[api] sleep total: \(best ?? 0)")
         return best
     }
 
