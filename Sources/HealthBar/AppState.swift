@@ -73,8 +73,8 @@ final class AppState: ObservableObject {
         }
     }
 
-    // Called when the popover opens; refreshes at most once a minute.
-    func onOpen() {
+    // Called when the window opens; refreshes at most once a minute.
+    func onWindowOpen() {
         if connected, lastAutoRefresh == nil || Date().timeIntervalSince(lastAutoRefresh!) > 60 {
             lastAutoRefresh = Date()
             Task { await refresh() }

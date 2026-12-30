@@ -1,12 +1,13 @@
 import AppKit
 import SwiftUI
 import Combine
+import Carbon
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private var statusItem: NSStatusItem?
-    private var popover: NSPopover?
+    private var window: NSWindow?
     private let state = AppState()
     private var cancellables = Set<AnyCancellable>()
 
@@ -17,13 +18,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         print("[ui] item created")
         if let btn = item.button {
-            btn.image = NSImage(systemSymbolName: "heart.fill", accessibilityDescription: "PulseBar")
+            btn.image = NSImage(systemSymbolName: "heart.fill", accessibilityDescription: "HealthBar")
             btn.image?.isTemplate = true
             btn.title = ""
             print("[ui] button configured, image nil=\(btn.image == nil)")
         }
         statusItem = item
-        print("[ui] item stored")
 
         // show the live step count next to the heart so the widget is findable
         state.$steps
@@ -34,16 +34,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             .store(in: &cancellables)
 
-        let popover = NSPopover()
-        popover.behavior = .transient
-        popover.contentSize = NSSize(width: 340, height: 460)
-        popover.contentViewController = NSHostingController(
+        // Window-based popover (more reliable than NSPopover on macOS 14+)
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 340, height: 460),
+            styleMask: [.titled, .closable, .resizable],
+            backing: .buffered,
+            defer: false
+        )
+        window.title = "HealthBar"
+        window.titlebarAppearsTransparent = true
+        window.titleVisibility = .hidden
+        window.isMovableByWindowBackground = true
+        window.level = .popUpMenu
+        window.contentView = NSHostingView(
             rootView: ContentView().environmentObject(state)
         )
-        print("[ui] popover hosted")
-        self.popover = popover
+        window.minSize = NSSize(width: 340, height: 460)
+        window.animationBehavior = .alertPanel
+        print("[ui] window created")
+        self.window = window
 
-        item.button?.action = #selector(togglePopover(_:))
+        // Register hotkey: ⌘⌥H
+        registerHotkey()
+
+        item.button?.action = #selector(toggleWindow(_:))
         item.button?.target = self
         print("[ui] action wired")
 
@@ -51,13 +65,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         print("[ui] startup called")
     }
 
-    @objc private func togglePopover(_ sender: Any?) {
-        guard let popover, let button = statusItem?.button else { return }
-        if popover.isShown {
-            popover.performClose(sender)
+    private func registerHotkey() {
+        // ⌘⌥H — open/close the window
+        // NSEvent monitor (Carbon is deprecated)
+        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            guard event.modifierFlags.contains(.command),
+                  event.modifierFlags.contains(.option),
+                  event.keyCode == 4 else { return event }
+            self.toggleWindow(nil)
+            return nil
+        }
+    }
+
+    @objc private func toggleWindow(_ sender: Any?) {
+        guard let window else { return }
+        if window.isVisible {
+            window.orderOut(nil)
         } else {
-            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-            state.onOpen()
+            window.makeKeyAndOrderFront(nil)
+            if let button = statusItem?.button,
+               let buttonWindow = button.window {
+                window.setFrameOrigin(
+                    NSPoint(
+                        x: buttonWindow.frame.minX + buttonWindow.frame.width / 2 - window.frame.width / 2,
+                        y: buttonWindow.frame.minY - window.frame.height - 8
+                    )
+                )
+            }
+            state.onWindowOpen()
             NSApp.activate(ignoringOtherApps: true)
         }
     }

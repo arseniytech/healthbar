@@ -183,7 +183,7 @@ struct ContentView: View {
         }
         .padding(14)
         .frame(width: 340)
-        .popover(isPresented: $state.showSettings, arrowEdge: .bottom) {
+        .sheet(isPresented: $state.showSettings) {
             SettingsView().environmentObject(state)
         }
     }
