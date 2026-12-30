@@ -195,7 +195,7 @@ struct ContentView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     StatRow(icon: "bolt.fill", tint: .yellow, value: state.activeMinutes.map { "\($0) min" } ?? "–", label: "active")
                     StatRow(icon: "heart.fill", tint: .pink, value: state.restingHR.map { "\($0) bpm" } ?? "–", label: "resting HR")
-                    StatRow(icon: "moon.stars.fill", tint: .indigo, value: state.sleepMinutes.map { String(format: "%.0fh", Double($0) / 60) } ?? "–", label: "sleep")
+                    StatRow(icon: "moon.stars.fill", tint: .indigo, value: state.sleepMinutes.map { let m = $0; return "\(Int(m/60))h\(m%60 > 0 ? " \(m%60)min" : "")" } ?? "–", label: "sleep")
                     if let age = state.age {
                         StatRow(icon: "person.fill", tint: .gray, value: "\(age)", label: "age")
                     }

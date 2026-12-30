@@ -141,26 +141,25 @@ final class HealthAPI {
         var best: Int?
         for point in dataPoints(json) {
             guard let sleep = point["sleep"] as? [String: Any],
-                  let stages = sleep["stages"] as? [[String: Any]] else {
-                print("[api] sleep point missing stages")
+                  let interval = sleep["interval"] as? [String: Any],
+                  let startStr = interval["startTime"] as? String,
+                  let endStr = interval["endTime"] as? String else {
+                print("[api] sleep: missing interval data")
                 continue
             }
-            // count minutes from ASLEEP + REM + LIGHT + DEEP stages
-            var minutes = 0
-            for stage in stages {
-                guard let start = stage["startTime"] as? String,
-                      let end = stage["endTime"] as? String else { continue }
-                let formatter = ISO8601DateFormatter()
-                formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-                guard let sDate = formatter.date(from: start),
-                      let eDate = formatter.date(from: end) else { continue }
-                let diff = eDate.timeIntervalSince(sDate) / 60
-                if diff > 0 { minutes += Int(diff) }
+            let fmt = DateFormatter()
+            fmt.dateFormat = "yyyy-MM-dd'T'HH:mm:ssX"
+            fmt.locale = Locale(identifier: "en_US_POSIX")
+            guard let start = fmt.date(from: startStr),
+                  let end = fmt.date(from: endStr) else {
+                print("[api] sleep: failed to parse dates '\(startStr)' '\(endStr)'")
+                continue
             }
-            print("[api] sleep session: \(minutes) min")
+            let minutes = Int(end.timeIntervalSince(start) / 60)
+            print("[api] sleep session: \(startStr) -> \(endStr) = \(minutes) min")
             if minutes > 0 { best = max(best ?? 0, minutes) }
         }
-        print("[api] sleep total: \(best ?? 0)")
+        print("[api] sleep total: \(best.map { "\($0) min" } ?? "none")")
         return best
     }
 
