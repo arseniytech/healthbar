@@ -1,83 +1,86 @@
-# PulseBar
+# HealthBar
 
-Native macOS menu bar app + AI health coach for Google Health / Fitbit.
+![Swift](https://img.shields.io/badge/Swift-6.3-FA7343?logo=swift)
+![macOS](https://img.shields.io/badge/macOS-14+-000000?logo=apple)
+![License](https://img.shields.io/badge/license-MIT-blue)
+![Deps](https://img.shields.io/badge/dependencies-zero-green)
 
-Zero dependencies. Swift / SwiftUI. Builds with SwiftPM.
+Native macOS menu bar app for your health data — steps, heart rate, sleep.
+Pulls straight from the **Google Health API** into your status bar. No servers,
+no accounts, no data leaving your Mac.
 
-<img src="https://raw.githubusercontent.com/arseniytech/pulsebar/main/screenshot.png" width="400">
+Zero dependencies. Pure Swift / SwiftUI, plain SwiftPM build. No Xcode needed.
 
 ## What it does
 
-- Shows your **daily steps**, active minutes, resting heart rate, sleep in a
-  clean dashboard popover
-- **7-day bar chart** of steps (aggregated via Google Health API `dailyRollUp`)
-- **AI coach** — asks your tracker questions or gets a daily tip. Uses any
-  OpenAI-compatible API (Gemini, DeepSeek, Ollama…). API key stays on your Mac
-- **Auto-sync** in background every 10 minutes
-- **Profile awareness** — knows your age, weight, body fat from Google Health
-  and personalises coach responses
+- **Daily dashboard** in a menu bar popover: steps, logged activity, resting
+  heart rate, sleep, your age from your Google health profile
+- **7-day bar charts** for steps and sleep — fixed Monday-to-Sunday grid, today
+  highlighted
+- **Auto-sync** in the background
+- **Refresh** on demand, re-auth from settings if the token expires
+
+An AI coach is planned but not there yet — the menu bar hint says so. 🧠
+
+## Why SwiftPM and no deps
+
+The app runs on a lean loop: build, check data displays correctly, ship.
+No Keychain (ad-hoc signing would prompt for passwords), secrets live in a
+local JSON file chmod 600'd to just your user. For a personal health widget
+that's a reasonable trade.
 
 ## Setup
 
-### 1. Google Health API
+### 1. Google Cloud
 
 1. Create a project at https://console.cloud.google.com
-2. Enable **Google Health API** in APIs & Services → Library
-3. Set up OAuth consent screen (External) and add your email as a **Test user**
-4. Add these scopes on the Data Access page:
+2. Enable **Google Health API** (APIs & Services → Library)
+3. Configure the OAuth consent screen (External), add your email as a **Test user**
+4. Add scopes on the Data Access page:
    - `googlehealth.activity_and_fitness.readonly`
    - `googlehealth.health_metrics_and_measurements.readonly`
    - `googlehealth.sleep.readonly`
    - `googlehealth.profile.readonly`
-5. Create an **OAuth 2.0 Client ID** (type: Desktop app) — note the Client ID
-   and Client Secret
+5. Create an **OAuth 2.0 Client ID** (Desktop app), keep the Client ID + Secret
 
-### 2. LLM API key (optional)
-
-For the AI coach:
-- **Gemini** (free): https://aistudio.google.com/apikey → Create key
-- **DeepSeek**: https://platform.deepseek.com → API Keys (paid, ~$1.4 min)
-- **Ollama** (local/offline): run `ollama run qwen2.5`
-
-### 3. Build & run
+### 2. Build & run
 
 ```bash
-swift build
-# Run:
-.open build/PulseBar.app
-
-# Or build .app bundle:
-chmod +x scripts/build.sh && ./scripts/build.sh
-open build/PulseBar.app
+./scripts/build.sh
+open build/HealthBar.app
 ```
 
-### 4. Configure
+### 3. Configure
 
-Open PulseBar → click the ⚙️ icon:
-- Paste your **Client ID** and **Client Secret**
-- Paste your **API key** (if using the coach)
-- Click **Save**
+Open HealthBar → ⚙️ → paste Client ID and Secret → Save → **Connect**.
 
-Then click **Connect** → Google will ask for permissions in a browser.
+Google asks for permission in your browser, then the app grabs the token over
+a loopback callback and syncs.
 
-## Architecture
+## How the data works
+
+Small gotchas worth knowing, since the API doesn't make them obvious:
+
+- Steps for *today* come from `dataPoints:aggregate` with `dailyRollUp` — plain
+  `dataPoints` returns minute-level buckets that undercount the real total
+- Sleep uses `dataPoints:reconcile` (the daily rollup endpoint 400s on sleep),
+  with days computed in 24h windows from midnight
+- The 7-day charts always start on Monday, so the week doesn't shift around as
+  days go by
+
+## Project layout
 
 ```
-PulseBar.app
-├── AppKit NSStatusItem (menu bar icon)
-├── SwiftUI NSPopover (dashboard)
-│   ├── Progress ring (steps vs goal)
-│   ├── Stat cards (active, HR, sleep)
-│   ├── 7-day steps chart
-│   ├── AI coach tip
-│   └── Chat with coach
-├── HealthAPI (Google Health API v4 client)
-├── Coach (OpenAI-compatible LLM client)
-└── Secrets (local JSON file, chmod 600)
+Sources/HealthBar/
+├── AppState.swift      — sync state, caching, refresh
+├── ContentView.swift   — dashboard UI: ring, stats, charts
+├── SettingsView.swift  — client ID/secret, reconnect
+├── StatusBar.swift     — NSStatusItem + popover + hotkey
+└── Fitbit/
+    ├── HealthAPI.swift — Google Health API v4 client
+    ├── OAuth.swift     — loopback OAuth (RFC 8252) + token refresh
+    └── Secrets.swift   — local JSON with secrets (chmod 600)
 ```
-
-No Keychain (ad-hoc code signing would trigger password prompts).
-No Xcode — pure SwiftPM build.
 
 ## License
 
