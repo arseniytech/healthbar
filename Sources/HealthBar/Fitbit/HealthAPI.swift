@@ -70,9 +70,13 @@ final class HealthAPI {
     // Steps for each of the last `days` calendar days, oldest first.
     func stepsLast7Days() async throws -> [Int] {
         let cal = Calendar.current
+        // Find Monday of current week (weekday 2 = Monday in iOS Calendar)
         let today = cal.startOfDay(for: Date())
-        let start = cal.date(byAdding: .day, value: -6, to: today) ?? today
-        guard let end = cal.date(byAdding: .day, value: 1, to: today) else { return [] }
+        let weekday = cal.component(.weekday, from: today)
+        let mondayOffset = weekday - 2  // Monday is 2 in iOS calendar
+        let sundayOffset = 6 - mondayOffset
+        let monday = cal.date(byAdding: .day, value: -mondayOffset, to: today) ?? today
+        let sunday = cal.date(byAdding: .day, value: sundayOffset, to: today) ?? today
 
         func civil(_ date: Date) -> [String: Any] {
             let c = cal.dateComponents([.year, .month, .day], from: date)
@@ -84,7 +88,7 @@ final class HealthAPI {
         }
 
         let body: [String: Any] = [
-            "range": ["start": civil(start), "end": civil(end)],
+            "range": ["start": civil(monday), "end": civil(cal.date(byAdding: .day, value: 1, to: sunday) ?? sunday)],
             "windowSizeDays": 1,
             "dataSourceFamily": "users/me/dataSourceFamilies/google-sources",
         ]
@@ -99,7 +103,7 @@ final class HealthAPI {
             var comps = DateComponents()
             comps.year = y; comps.month = m; comps.day = day
             guard let date = cal.date(from: comps) else { continue }
-            let offset = cal.dateComponents([.day], from: start, to: date).day ?? 0
+            let offset = cal.dateComponents([.day], from: monday, to: date).day ?? 0
             guard (0..<7).contains(offset) else { continue }
             // steps can be countSum (number) or countTotal (string)
             let stepsRaw = point["steps"] as? [String: Any]
@@ -172,11 +176,15 @@ final class HealthAPI {
     // Sleep minutes for each of the last 7 days (manual aggregation from reconcile).
     func sleepLast7Days() async throws -> [Int] {
         let cal = Calendar.current
+        // Find Monday of current week
         let today = cal.startOfDay(for: Date())
-        let weekStart = cal.date(byAdding: .day, value: -6, to: today) ?? today
+        let weekday = cal.component(.weekday, from: today)
+        let mondayOffset = weekday - 2
+        let monday = cal.date(byAdding: .day, value: -mondayOffset, to: today) ?? today
+        let mondayStr = daysAgoForDate(monday)
 
-        // Fetch a week of sleep data
-        let filter = "sleep.interval.civil_end_time >= \"\(daysAgoString(6))\""
+        // Fetch sleep data for this week
+        let filter = "sleep.interval.civil_end_time >= \"\(mondayStr)\""
         print("[api] sleep 7d filter: \(filter)")
         let json = try await get("/users/me/dataTypes/sleep/dataPoints:reconcile?filter=\(filter)")
         var perDay = [Int](repeating: 0, count: 7)
@@ -196,7 +204,7 @@ final class HealthAPI {
             }
             let ed = cal.dateComponents([.year, .month, .day], from: end)
             let dayOfSess = cal.date(from: ed) ?? end
-            let dayOffset = cal.dateComponents([.day], from: weekStart, to: dayOfSess).day ?? 0
+            let dayOffset = cal.dateComponents([.day], from: monday, to: dayOfSess).day ?? 0
             guard (0..<7).contains(dayOffset) else {
                 print("[api] sleep 7d: dayOffset=\(dayOffset) out of range for end=\(endStr)")
                 continue
@@ -207,6 +215,14 @@ final class HealthAPI {
         }
         print("[api] sleep 7d result: \(perDay)")
         return perDay
+    }
+
+    private func daysAgoForDate(_ date: Date) -> String {
+        let cal = Calendar.current
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd"
+        f.calendar = cal
+        return f.string(from: cal.startOfDay(for: date))
     }
 
     // "Who the coach is talking to" — profile from Google Health.

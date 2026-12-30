@@ -93,6 +93,8 @@ struct WeekBars: View {
                                     .shadow(radius: 1)
                             }
                             Spacer()
+                            let isTodayCol = i == todayWeekday
+                            let col = isTodayCol ? hbAccent : hbAccent.opacity(0.3)
                             Rectangle()
                                 .fill(
                                     LinearGradient(colors: [col.opacity(0.5), col],
@@ -103,6 +105,12 @@ struct WeekBars: View {
                                 .onHover { isHovered in
                                     hoveredIndex = isHovered ? i : nil
                                 }
+                            if isTodayCol {
+                                Text("●")
+                                    .font(.system(size: 6))
+                                    .foregroundStyle(hbAccent)
+                                    .frame(height: 4)
+                            }
                         }
                     }
                 }
@@ -112,9 +120,10 @@ struct WeekBars: View {
 
             HStack(spacing: 0) {
                 ForEach(0..<7, id: \.self) { i in
+                    let isToday = i == todayWeekday
                     Text(daysLabel[i])
                         .font(.system(size: 10))
-                        .foregroundStyle(i == 6 ? hbAccent : .secondary)
+                        .foregroundStyle(isToday ? hbAccent : .secondary)
                         .frame(maxWidth: .infinity)
                 }
             }
@@ -127,12 +136,14 @@ struct WeekBars: View {
     }
 
     private var daysLabel: [String] {
-        let syms = Calendar.current.veryShortWeekdaySymbols
-        let today = Calendar.current.component(.weekday, from: Date()) - 1
-        return (0..<7).map {
-            let idx = (today - 6 + $0) % 7
-            return syms[idx < 0 ? idx + 7 : idx]
-        }
+        let syms = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
+        return syms
+    }
+
+    private var todayWeekday: Int {
+        let cal = Calendar.current
+        let weekday = cal.component(.weekday, from: Date())
+        return weekday - 2  // Monday=0, Sunday=6
     }
 }
 
