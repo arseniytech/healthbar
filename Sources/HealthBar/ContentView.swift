@@ -64,62 +64,84 @@ struct StatRow: View {
     }
 }
 
-// 7-day bars
+// 7-day bars with tooltip
 struct WeekBars: View {
     let values: [Int]
     var isSleep = false
 
+    @State private var hoveredIndex: Int?
+
     var body: some View {
         VStack(spacing: 4) {
-            GeometryReader { geo in
-                if values.isEmpty {
-                    Text("—")
-                        .font(.system(size: 12))
-                        .foregroundStyle(.secondary)
-                } else {
-                    Path { p in
-                        let peak = max(values.max() ?? 1, 1)
-                        let w = geo.size.width / 7
-                        for (i, v) in values.enumerated() {
-                            let h = max(CGFloat(v) / CGFloat(peak), 0.05) * geo.size.height
-                            let rect = CGRect(x: CGFloat(i) * w + 2, y: geo.size.height - h, width: w - 4, height: h)
-                            p.addRoundedRect(in: rect, cornerSize: CGSize(width: 2, height: 2))
+            ZStack {
+                GeometryReader { geo in
+                    let peak = max(values.max() ?? 1, 1)
+                    let w = geo.size.width / 7
+
+                    HStack(spacing: 0) {
+                        ForEach(0..<7, id: \.self) { i in
+                            let h = max(CGFloat(values[i]) / CGFloat(peak), 0.05) * geo.size.height
+                            let col = i == 6 ? hbAccent : hbAccent.opacity(0.35)
+
+                            Rectangle()
+                                .fill(
+                                    LinearGradient(colors: [col.opacity(0.7), col],
+                                                   startPoint: .bottom, endPoint: .top)
+                                )
+                                .frame(width: w - 4, height: h)
+                                .cornerRadius(3)
+                                .onHover { isHovered in
+                                    if isHovered {
+                                        hoveredIndex = i
+                                    } else if hoveredIndex == i {
+                                        hoveredIndex = nil
+                                    }
+                                }
                         }
                     }
-                    .fill(
-                        LinearGradient(
-                            colors: (0..<7).map { i -> Color in i == 6 ? hbAccent : hbAccent.opacity(0.35) },
-                            startPoint: .bottom, endPoint: .top
-                        )
-                    )
                 }
-            }
                 .frame(height: 48)
-            if !values.isEmpty {
-                HStack(spacing: 0) {
-                    ForEach(0..<7, id: \.self) { i in
-                        VStack(spacing: 2) {
-                            Text(values[i].formatted())
-                                .font(.system(size: 8))
-                                .foregroundStyle(.secondary)
-                            Text(daysLabel[i])
-                                .font(.system(size: 10))
-                                .foregroundStyle(i == 6 ? hbAccent : .secondary)
-                        }
-                        .frame(maxWidth: .infinity)
+
+                // Tooltip
+                if let idx = hoveredIndex, idx < values.count {
+                    VStack {
+                        Text(values[idx].formatted())
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .padding(4)
+                            .background(.black.opacity(0.85), in: Capsule())
+                        Circle()
+                            .fill(.white)
+                            .frame(width: 4, height: 4)
+                            .offset(y: 4)
                     }
+                    .transition(.opacity)
                 }
             }
-            if !values.isEmpty {
-                Text(isSleep ? "min" : "steps")
-                    .font(.system(size: 9))
-                    .foregroundStyle(.secondary)
-                    .padding(.top, 2)
+
+            HStack(spacing: 0) {
+                ForEach(0..<7, id: \.self) { i in
+                    VStack(spacing: 2) {
+                        if hoveredIndex == i {
+                            Text(values[i].formatted())
+                                .font(.system(size: 8, weight: .medium))
+                                .foregroundStyle(hbAccent)
+                        }
+                        Text(daysLabel[i])
+                            .font(.system(size: 10))
+                            .foregroundStyle(i == 6 ? hbAccent : .secondary)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
             }
+
+            Text(isSleep ? "min" : "steps")
+                .font(.system(size: 9))
+                .foregroundStyle(.secondary)
         }
     }
 
-    var daysLabel: [String] {
+    private var daysLabel: [String] {
         let syms = Calendar.current.veryShortWeekdaySymbols
         let today = Calendar.current.component(.weekday, from: Date()) - 1
         return (0..<7).map {
