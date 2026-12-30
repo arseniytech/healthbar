@@ -64,7 +64,7 @@ struct StatRow: View {
     }
 }
 
-// 7-day smooth hills with tooltip
+// 7-day bar chart
 struct WeekBars: View {
     let values: [Int]
     var isSleep = false
@@ -73,107 +73,48 @@ struct WeekBars: View {
 
     var body: some View {
         VStack(spacing: 4) {
-            ZStack {
-                GeometryReader { geo in
-                    let peak = max(values.max() ?? 1, 1)
-                    let w = geo.size.width / 7
-                    let h = geo.size.height
+            GeometryReader { geo in
+                let peak = max(values.max() ?? 1, 1)
+                let w = (geo.size.width - 12) / 7
+                let h = geo.size.height
 
-                    // Smooth hills
-                    Path { p in
-                        let stepW = (geo.size.width - 8) / 6
-                        for i in 0..<7 {
-                            let x = CGFloat(i) * stepW + 4 + 10
-                            let valH = max(CGFloat(values[i]) / CGFloat(peak), 0.05) * (h - 24)
-                            let y = h - 20 - valH
-                            let col = i == 6 ? hbAccent : hbAccent.opacity(0.35)
-
-                            if i == 0 {
-                                p.move(to: CGPoint(x: x, y: h))
-                            }
-
-                            // Control points for smooth curve
-                            let cp1X = x - stepW * 0.5
-                            let cp1Y = i > 0 ? h - 20 - max(CGFloat(values[i-1]) / CGFloat(peak), 0.05) * (h - 24) : y
-                            let cp2X = x + stepW * 0.5
-                            let cp2Y = i < 6 ? h - 20 - max(CGFloat(values[i+1]) / CGFloat(peak), 0.05) * (h - 24) : y
-
-                            p.addCurve(to: CGPoint(x: x, y: y),
-                                      control1: CGPoint(x: cp1X, y: cp1Y),
-                                      control2: CGPoint(x: cp2X, y: cp2Y))
-
-                            // Fill down
-                            if i == 6 {
-                                p.addLine(to: CGPoint(x: x + stepW * 0.5, y: h))
-                                p.addLine(to: CGPoint(x: 4, y: h))
-                                p.closeSubpath()
-                            }
-                        }
-                    }
-                    .fill(
-                        LinearGradient(colors: [hbAccent.opacity(0.15), hbAccent.opacity(0.6)],
-                                       startPoint: .bottom, endPoint: .top)
-                    )
-
-                    // Dots on peaks
+                HStack(spacing: 6) {
                     ForEach(0..<7, id: \.self) { i in
-                        let stepW = (geo.size.width - 8) / 6
-                        let valH = max(CGFloat(values[i]) / CGFloat(peak), 0.05) * (h - 24)
-                        let cx = CGFloat(i) * stepW + 4 + 10 + stepW * 0.5
-                        let cy = h - 20 - valH
+                        let valH = max(CGFloat(values[i]) / CGFloat(peak), 0.05) * (h - 10)
+                        let col = i == 6 ? hbAccent : hbAccent.opacity(0.3)
 
-                        Circle()
-                            .fill(i == 6 ? hbAccent : hbAccent.opacity(0.5))
-                            .frame(width: i == 6 ? 5 : 3, height: i == 6 ? 5 : 3)
-                            .onHover { isHovered in
-                                if isHovered { hoveredIndex = i }
-                                else if hoveredIndex == i { hoveredIndex = nil }
+                        VStack {
+                            if hoveredIndex == i {
+                                Text(isSleep ? String(format: "%.1f", Double(values[i]) / 60.0) : values[i].formatted())
+                                    .font(.system(size: 9, weight: .semibold))
+                                    .foregroundStyle(hbAccent)
+                                    .padding(2)
+                                    .background(.white.opacity(0.9), in: Capsule())
+                                    .shadow(radius: 1)
                             }
-                            .overlay {
-                                if hoveredIndex == i {
-                                    Circle()
-                                        .stroke(.white, lineWidth: 1.5)
-                                        .frame(width: 9, height: 9)
+                            Spacer()
+                            Rectangle()
+                                .fill(
+                                    LinearGradient(colors: [col.opacity(0.5), col],
+                                                   startPoint: .bottom, endPoint: .top)
+                                )
+                                .frame(width: w, height: valH)
+                                .cornerRadius(3)
+                                .onHover { isHovered in
+                                    hoveredIndex = isHovered ? i : nil
                                 }
-                            }
-                    }
-
-                    // Tooltip
-                    if let idx = hoveredIndex, idx < values.count {
-                        let stepW = (geo.size.width - 8) / 6
-                        let cx = CGFloat(idx) * stepW + 4 + 10 + stepW * 0.5
-                        let valH = max(CGFloat(values[idx]) / CGFloat(peak), 0.05) * (h - 24)
-                        let cy = h - 20 - valH
-
-                        VStack(spacing: 2) {
-                            Text(isSleep ? String(format: "%.1f h", Double(values[idx]) / 60.0) : values[idx].formatted())
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(.white)
-                                .padding(4)
-                                .background(.black.opacity(0.85), in: Capsule())
-                                .offset(y: -12)
                         }
-                        .offset(x: cx)
-                        .transition(.opacity)
                     }
                 }
-                .frame(height: 48)
-
             }
+            .frame(height: 48)
 
             HStack(spacing: 0) {
                 ForEach(0..<7, id: \.self) { i in
-                    VStack(spacing: 2) {
-                        if hoveredIndex == i {
-                            Text(isSleep ? String(format: "%.1f", Double(values[i]) / 60.0) : values[i].formatted())
-                                .font(.system(size: 8, weight: .medium))
-                                .foregroundStyle(hbAccent)
-                        }
-                        Text(daysLabel[i])
-                            .font(.system(size: 10))
-                            .foregroundStyle(i == 6 ? hbAccent : .secondary)
-                    }
-                    .frame(maxWidth: .infinity)
+                    Text(daysLabel[i])
+                        .font(.system(size: 10))
+                        .foregroundStyle(i == 6 ? hbAccent : .secondary)
+                        .frame(maxWidth: .infinity)
                 }
             }
 
