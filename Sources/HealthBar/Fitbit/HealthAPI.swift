@@ -170,14 +170,23 @@ final class HealthAPI {
         var weightKg: Double?
         var heightCm: Double?
         var bodyFat: Double?
+        var strideLengthMm: Int?
     }
 
     func profile() async throws -> Profile {
         var p = Profile()
-        // age comes from the profile resource
         let prof = try? await get("/users/me/profile")
         if let age = prof?["age"] as? Int, age > 0 {
+            print("[api] profile age: \(age)")
             p.age = age
+        }
+        // stride length
+        if let stride = prof?["strideLength"] as? [String: Any],
+           let mm = stride["millimeters"] as? Int {
+            print("[api] stride length: \(mm)mm")
+            p.strideLengthMm = mm
+        } else {
+            print("[api] no stride length in profile")
         }
         // weight / height / body fat come from data points the user logged
         let since = daysAgoString(30)

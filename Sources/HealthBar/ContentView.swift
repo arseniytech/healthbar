@@ -71,29 +71,37 @@ struct WeekBars: View {
     var body: some View {
         VStack(spacing: 4) {
             GeometryReader { geo in
-                let peak = max(values.max() ?? 1, 1)
-                let w = geo.size.width / 7
-                Path { p in
-                    for (i, v) in values.enumerated() {
-                        let h = max(CGFloat(v) / CGFloat(peak), 0.05) * geo.size.height
-                        let rect = CGRect(x: CGFloat(i) * w + 2, y: geo.size.height - h, width: w - 4, height: h)
-                        p.addRoundedRect(in: rect, cornerSize: CGSize(width: 2, height: 2))
+                if values.isEmpty {
+                    Text("—")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                } else {
+                    Path { p in
+                        let peak = max(values.max() ?? 1, 1)
+                        let w = geo.size.width / 7
+                        for (i, v) in values.enumerated() {
+                            let h = max(CGFloat(v) / CGFloat(peak), 0.05) * geo.size.height
+                            let rect = CGRect(x: CGFloat(i) * w + 2, y: geo.size.height - h, width: w - 4, height: h)
+                            p.addRoundedRect(in: rect, cornerSize: CGSize(width: 2, height: 2))
+                        }
                     }
-                }
-                .fill(
-                    LinearGradient(
-                        colors: (0..<7).map { i -> Color in i == 6 ? hbAccent : hbAccent.opacity(0.35) },
-                        startPoint: .bottom, endPoint: .top
+                    .fill(
+                        LinearGradient(
+                            colors: (0..<7).map { i -> Color in i == 6 ? hbAccent : hbAccent.opacity(0.35) },
+                            startPoint: .bottom, endPoint: .top
+                        )
                     )
-                )
+                }
             }
-            .frame(height: 48)
-            HStack(spacing: 0) {
-                ForEach(0..<7, id: \.self) { i in
-                    Text(daysLabel[i])
-                        .font(.system(size: 10))
-                        .foregroundStyle(i == 6 ? hbAccent : .secondary)
-                        .frame(maxWidth: .infinity)
+                .frame(height: 48)
+            if !values.isEmpty {
+                HStack(spacing: 0) {
+                    ForEach(0..<7, id: \.self) { i in
+                        Text(daysLabel[i])
+                            .font(.system(size: 10))
+                            .foregroundStyle(i == 6 ? hbAccent : .secondary)
+                            .frame(maxWidth: .infinity)
+                    }
                 }
             }
         }
@@ -188,15 +196,24 @@ struct ContentView: View {
                     StatRow(icon: "bolt.fill", tint: .yellow, value: state.activeMinutes.map { "\($0) min" } ?? "–", label: "active")
                     StatRow(icon: "heart.fill", tint: .pink, value: state.restingHR.map { "\($0) bpm" } ?? "–", label: "resting HR")
                     StatRow(icon: "moon.stars.fill", tint: .indigo, value: state.sleepMinutes.map { String(format: "%.0fh", Double($0) / 60) } ?? "–", label: "sleep")
+                    if let age = state.age {
+                        StatRow(icon: "person.fill", tint: .gray, value: "\(age)", label: "age")
+                    }
                 }
             }
 
             // 7-day chart
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Last 7 days")
-                    .font(.system(size: 12, weight: .semibold))
+            if !state.stepsPerDay.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Last 7 days")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                    WeekBars(values: state.stepsPerDay)
+                }
+            } else {
+                Text("No 7-day data yet")
+                    .font(.caption2)
                     .foregroundStyle(.secondary)
-                WeekBars(values: state.stepsPerDay)
             }
         }
     }
@@ -240,13 +257,6 @@ struct ContentView: View {
             .buttonStyle(.borderedProminent)
             .tint(.green)
             .controlSize(.large)
-            Text("or")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-            Button("Try demo") {
-                state.demoMode()
-            }
-            .buttonStyle(.bordered)
         }
         .frame(maxWidth: .infinity, minHeight: 180)
     }
