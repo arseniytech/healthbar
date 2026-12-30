@@ -68,59 +68,65 @@ struct StatRow: View {
 struct WeekBars: View {
     let values: [Int]
     var isSleep = false
+    var title = ""
 
-    @State private var hoveredIndex: Int?
+    private var todayIdx: Int {
+        let cal = Calendar.current
+        return max(0, min(6, cal.component(.weekday, from: Date()) - 2))
+    }
 
     var body: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: 6) {
+            // Title
+            Text(title)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            // Bars
             GeometryReader { geo in
                 let peak = max(values.max() ?? 1, 1)
                 let w = (geo.size.width - 12) / 7
-                let h = geo.size.height
+                let h = geo.size.height - 16
 
                 HStack(spacing: 6) {
                     ForEach(0..<7, id: \.self) { i in
-                        let valH = max(CGFloat(values[i]) / CGFloat(peak), 0.05) * (h - 10)
-                        let col = i == 6 ? hbAccent : hbAccent.opacity(0.3)
+                        let valH = max(CGFloat(values[i]) / CGFloat(peak), 0.03) * h
+                        let isToday = i == todayIdx
+                        let col = isToday ? hbAccent : hbAccent.opacity(0.25)
 
-                        VStack {
-                            if hoveredIndex == i {
-                                Text(isSleep ? String(format: "%.1f", Double(values[i]) / 60.0) : values[i].formatted())
-                                    .font(.system(size: 9, weight: .semibold))
-                                    .foregroundStyle(hbAccent)
-                                    .padding(2)
-                                    .background(.white.opacity(0.9), in: Capsule())
-                                    .shadow(radius: 1)
-                            }
+                        VStack(spacing: 4) {
                             Spacer()
-                            let isTodayCol = i == todayWeekday
-                            let col = isTodayCol ? hbAccent : hbAccent.opacity(0.3)
-                            Rectangle()
+                            Capsule()
                                 .fill(
-                                    LinearGradient(colors: [col.opacity(0.5), col],
+                                    LinearGradient(colors: [col.opacity(0.6), col],
                                                    startPoint: .bottom, endPoint: .top)
                                 )
                                 .frame(width: w, height: valH)
-                                .cornerRadius(3)
-                                .onHover { isHovered in
-                                    hoveredIndex = isHovered ? i : nil
+                                .cornerRadius(4)
+                                .overlay {
+                                    if isToday {
+                                        Circle()
+                                            .fill(hbAccent)
+                                            .frame(width: 4, height: 4)
+                                            .offset(y: -valH - 8)
+                                    }
                                 }
-                            if isTodayCol {
-                                Text("●")
-                                    .font(.system(size: 6))
+                            if isToday {
+                                Image(systemName: "circle.fill")
+                                    .font(.system(size: 5))
                                     .foregroundStyle(hbAccent)
-                                    .frame(height: 4)
                             }
                         }
                     }
                 }
             }
-            .frame(height: 48)
-            .frame(maxWidth: .infinity)
+            .frame(height: 56)
 
+            // Day labels
             HStack(spacing: 0) {
                 ForEach(0..<7, id: \.self) { i in
-                    let isToday = i == todayWeekday
+                    let isToday = i == todayIdx
                     Text(daysLabel[i])
                         .font(.system(size: 10))
                         .foregroundStyle(isToday ? hbAccent : .secondary)
@@ -128,22 +134,18 @@ struct WeekBars: View {
                 }
             }
 
-            Text(isSleep ? "h" : "steps")
-                .font(.system(size: 9))
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity)
+            // Unit
+            HStack {
+                Spacer()
+                Text(title.hasPrefix("Sleep") ? "h" : "steps")
+                    .font(.system(size: 9))
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 
     private var daysLabel: [String] {
-        let syms = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
-        return syms
-    }
-
-    private var todayWeekday: Int {
-        let cal = Calendar.current
-        let weekday = cal.component(.weekday, from: Date())
-        return weekday - 2  // Monday=0, Sunday=6
+        ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
     }
 }
 
@@ -237,21 +239,10 @@ struct ContentView: View {
             // 7-day charts
             VStack(spacing: 12) {
                 if !state.stepsPerDay.isEmpty {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Steps (last 7 days)")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(.secondary)
-                        WeekBars(values: state.stepsPerDay)
-                    }
+                    WeekBars(values: state.stepsPerDay, title: "Steps (last 7 days)")
                 }
-
                 if !state.sleepPerDay.isEmpty {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Sleep (last 7 days)")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(.secondary)
-                        WeekBars(values: state.sleepPerDay, isSleep: true)
-                    }
+                    WeekBars(values: state.sleepPerDay, isSleep: true, title: "Sleep (last 7 days)")
                 }
             }
         }
