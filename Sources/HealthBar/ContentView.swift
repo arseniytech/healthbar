@@ -108,6 +108,7 @@ struct WeekBars: View {
                 }
             }
             .frame(height: 48)
+            .frame(maxWidth: .infinity)
 
             HStack(spacing: 0) {
                 ForEach(0..<7, id: \.self) { i in
@@ -121,6 +122,7 @@ struct WeekBars: View {
             Text(isSleep ? "h" : "steps")
                 .font(.system(size: 9))
                 .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity)
         }
     }
 
@@ -199,16 +201,18 @@ struct ContentView: View {
     }
 
     private var dashboard: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 16) {
             // Ring + stats row
-            HStack(spacing: 12) {
+            HStack(alignment: .top, spacing: 16) {
                 ProgressRing(
                     progress: state.stepsGoal > 0 ? Double(state.steps) / Double(state.stepsGoal) : 0,
                     value: "\(state.steps)",
                     label: "of \(state.stepsGoal)",
                     color: stepColor
                 )
-                VStack(alignment: .leading, spacing: 10) {
+                .frame(width: 140, height: 140)
+
+                VStack(alignment: .leading, spacing: 12) {
                     StatRow(icon: "bolt.fill", tint: .yellow, value: state.activeMinutes.map { "\($0) min" } ?? "–", label: "active")
                     StatRow(icon: "heart.fill", tint: .pink, value: state.restingHR.map { "\($0) bpm" } ?? "–", label: "resting HR")
                     StatRow(icon: "moon.stars.fill", tint: .indigo, value: state.sleepMinutes.map { let m = $0; return "\(Int(m/60))h\(m%60 > 0 ? " \(m%60)min" : "")" } ?? "–", label: "sleep")
@@ -216,24 +220,27 @@ struct ContentView: View {
                         StatRow(icon: "person.fill", tint: .gray, value: "\(age)", label: "age")
                     }
                 }
+                .frame(maxWidth: .infinity)
             }
 
             // 7-day charts
-            if !state.stepsPerDay.isEmpty {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Steps (last 7 days)")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(.secondary)
-                    WeekBars(values: state.stepsPerDay)
+            VStack(spacing: 12) {
+                if !state.stepsPerDay.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Steps (last 7 days)")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(.secondary)
+                        WeekBars(values: state.stepsPerDay)
+                    }
                 }
-            }
 
-            if !state.sleepPerDay.isEmpty {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Sleep (last 7 days)")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(.secondary)
-                    WeekBars(values: state.sleepPerDay, isSleep: true)
+                if !state.sleepPerDay.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Sleep (last 7 days)")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(.secondary)
+                        WeekBars(values: state.sleepPerDay, isSleep: true)
+                    }
                 }
             }
         }
