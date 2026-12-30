@@ -9,13 +9,6 @@
     "swift-dependencies": "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/debug/PulseBar.build/AppState.swiftdeps",
     "diagnostics": "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/debug/PulseBar.build/AppState.dia"
   },
-  "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Charts/RingView.swift": {
-    "dependencies": "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/debug/PulseBar.build/RingView.d",
-    "object": "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/debug/PulseBar.build/RingView.swift.o",
-    "swiftmodule": "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/debug/PulseBar.build/RingView~partial.swiftmodule",
-    "swift-dependencies": "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/debug/PulseBar.build/RingView.swiftdeps",
-    "diagnostics": "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/debug/PulseBar.build/RingView.dia"
-  },
   "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Coach/Coach.swift": {
     "dependencies": "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/debug/PulseBar.build/Coach.d",
     "object": "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/debug/PulseBar.build/Coach.swift.o",

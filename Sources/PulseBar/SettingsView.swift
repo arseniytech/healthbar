@@ -12,19 +12,20 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section {
-                TextField("OAuth Client ID (Google Cloud)", text: $clientID)
+                TextField("Client ID (Google Cloud)", text: $clientID)
                     .textFieldStyle(.roundedBorder)
                     .font(.callout.monospaced())
-                SecureField("Client secret (Google Cloud)", text: $clientSecret)
+                SecureField("Client secret", text: $clientSecret)
                     .textFieldStyle(.roundedBorder)
                     .font(.callout.monospaced())
-                Text("Create an OAuth 2.0 Client ID of type \"Desktop app\" in Google Cloud Console, then allow Google Health API scopes: activity_and_fitness, health_metrics_and_measurements, sleep (readonly). The secret is in the downloaded credentials JSON (client_secret).")
+                Text("OAuth 2.0 Desktop app in Google Cloud Console. Scopes: activity_and_fitness, health_metrics_and_measurements, sleep, profile (all readonly).")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                 if state.connected {
-                    Button("Reconnect", role: .destructive) {
+                    Button("Reconnect") {
                         state.disconnect()
                     }
+                    .tint(.red)
                 }
             } header: {
                 Text("Google Health")
@@ -33,14 +34,17 @@ struct SettingsView: View {
                 TextField("API base URL", text: $baseURL)
                     .textFieldStyle(.roundedBorder)
                     .font(.callout)
-                TextField("Model", text: $model)
+                TextField("Model name", text: $model)
                     .textFieldStyle(.roundedBorder)
                     .font(.callout)
-                SecureField("API key (stays on this Mac)", text: $apiKey)
+                SecureField("API key", text: $apiKey)
                     .textFieldStyle(.roundedBorder)
                     .font(.callout)
+                Text("OpenAI-compatible (Gemini, DeepSeek, Ollama…). Key stays on this Mac.")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
             } header: {
-                Text("Coach (LLM)")
+                Text("Coach")
             }
             HStack {
                 if saved {

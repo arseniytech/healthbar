@@ -28,10 +28,6 @@
         },
         {
           "kind" : "file",
-          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Charts/RingView.swift"
-        },
-        {
-          "kind" : "file",
           "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Coach/Coach.swift"
         },
         {
@@ -80,7 +76,6 @@
       "moduleOutputPath" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/Modules/PulseBar.swiftmodule",
       "objects" : [
         "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/AppState.swift.o",
-        "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/RingView.swift.o",
         "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/Coach.swift.o",
         "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/SettingsStore.swift.o",
         "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/ContentView.swift.o",
@@ -139,10 +134,6 @@
         },
         {
           "kind" : "file",
-          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/RingView.swift.o"
-        },
-        {
-          "kind" : "file",
           "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/Coach.swift.o"
         },
         {
@@ -185,7 +176,6 @@
       "prepareForIndexing" : false,
       "sources" : [
         "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/AppState.swift",
-        "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Charts/RingView.swift",
         "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Coach/Coach.swift",
         "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Coach/SettingsStore.swift",
         "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/ContentView.swift",
@@ -212,7 +202,6 @@
       "pulsebar",
       "-c",
       "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/AppState.swift",
-      "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Charts/RingView.swift",
       "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Coach/Coach.swift",
       "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Coach/SettingsStore.swift",
       "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/ContentView.swift",
@@ -296,10 +285,6 @@
         },
         {
           "kind" : "file",
-          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Charts/RingView.swift"
-        },
-        {
-          "kind" : "file",
           "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/Sources/PulseBar/Coach/Coach.swift"
         },
         {
@@ -363,10 +348,6 @@
         {
           "kind" : "file",
           "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/OAuth.swift.o"
-        },
-        {
-          "kind" : "file",
-          "name" : "/Users/user/Documents/Default Project/daily-challenge/pulsebar/.build/arm64-apple-macosx/release/PulseBar.build/RingView.swift.o"
         },
         {
           "kind" : "file",

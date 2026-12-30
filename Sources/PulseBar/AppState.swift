@@ -121,7 +121,6 @@ final class AppState: ObservableObject {
         needsLink = false
         do {
             try await api.verify()
-            print("[app] identity ok")
             let detail = try await api.stepsToday()
             steps = detail.reduce(0, +)
             stepsPerHour = detail
@@ -134,13 +133,16 @@ final class AppState: ObservableObject {
             weightKg = profile?.weightKg
             heightCm = profile?.heightCm
             bodyFat = profile?.bodyFat
-            print("[app] profile: age=\(String(describing: age)), weight=\(String(describing: weightKg)), height=\(String(describing: heightCm)), fat=\(String(describing: bodyFat))")
-            print("[app] data: steps=\(steps), active=\(String(describing: activeMinutes)), hr=\(String(describing: restingHR)), sleep=\(String(describing: sleepMinutes))")
+            print("[app] data: steps=\(steps), hr=\(String(describing: restingHR))")
         } catch HealthAPI.APIError.notLinked {
             needsLink = true
             error = "Your Google account is not linked to Google Health. Open the link below and sign in with the same Google account you use in the Google Health app."
         } catch {
-            self.error = error.localizedDescription
+            // Token expired (refresh tokens die after 7 days for test apps)
+            // Clear stale token so reconnect flow works
+            Secrets.delete("fitbit-token")
+            connected = false  // MUST be on main actor (AppState is MainActor)
+            return
         }
         loading = false
     }
