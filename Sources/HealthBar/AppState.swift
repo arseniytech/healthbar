@@ -159,7 +159,9 @@ final class AppState: ObservableObject {
             let detail = try await api.stepsToday()
             steps = detail.reduce(0, +)
             stepsPerHour = detail
+            print("[app] loading steps 7d...")
             stepsPerDay = (try? await api.stepsLast7Days()) ?? []
+            print("[app] steps 7d: \(stepsPerDay)")
             sleepPerDay = (try? await api.sleepLast7Days()) ?? []
             activeMinutes = try await api.activeMinutes()
             restingHR = try await api.restingHR()

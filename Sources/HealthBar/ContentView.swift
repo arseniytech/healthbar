@@ -98,19 +98,23 @@ struct WeekBars: View {
             if !values.isEmpty {
                 HStack(spacing: 0) {
                     ForEach(0..<7, id: \.self) { i in
-                        Text(daysLabel[i])
-                            .font(.system(size: 10))
-                            .foregroundStyle(i == 6 ? hbAccent : .secondary)
-                            .frame(maxWidth: .infinity)
+                        VStack(spacing: 2) {
+                            Text(values[i].formatted())
+                                .font(.system(size: 8))
+                                .foregroundStyle(.secondary)
+                            Text(daysLabel[i])
+                                .font(.system(size: 10))
+                                .foregroundStyle(i == 6 ? hbAccent : .secondary)
+                        }
+                        .frame(maxWidth: .infinity)
                     }
                 }
-                if isSleep, !values.isEmpty {
-                    Text("min")
-                        .font(.system(size: 9))
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, -2)
-                }
+            }
+            if !values.isEmpty {
+                Text(isSleep ? "min" : "steps")
+                    .font(.system(size: 9))
+                    .foregroundStyle(.secondary)
+                    .padding(.top, 2)
             }
         }
     }
@@ -210,18 +214,14 @@ struct ContentView: View {
                 }
             }
 
-            // 7-day chart
+            // 7-day charts
             if !state.stepsPerDay.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Last 7 days")
+                    Text("Steps (last 7 days)")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(.secondary)
                     WeekBars(values: state.stepsPerDay)
                 }
-            } else {
-                Text("No step data yet")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
             }
 
             if !state.sleepPerDay.isEmpty {
