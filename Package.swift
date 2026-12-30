@@ -2,12 +2,12 @@
 import PackageDescription
 
 let package = Package(
-    name: "PulseBar",
+    name: "HealthBar",
     platforms: [.macOS(.v14)],
     targets: [
         .executableTarget(
-            name: "PulseBar",
-            path: "Sources/PulseBar"
+            name: "HealthBar",
+            path: "Sources/HealthBar"
         )
     ]
 )
