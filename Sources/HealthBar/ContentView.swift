@@ -157,8 +157,7 @@ struct ContentView: View {
                     loadingView
                 } else {
                     dashboard
-                    coach
-                    chat
+                    comingSoon
                 }
             } else {
                 disconnected
@@ -278,88 +277,15 @@ struct ContentView: View {
         .frame(maxWidth: .infinity, minHeight: 180)
     }
 
-    private var coach: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Label("Coach", systemImage: "sparkles")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(hbAccent)
-                Spacer()
-                if let tip = state.tip, !tip.isEmpty, !state.tipBusy {
-                    Button("New tip") {
-                        state.refreshTip(force: true)
-                    }
-                    .font(.system(size: 10))
-                    .foregroundStyle(hbAccent)
-                }
-            }
-            if let tip = state.tip, !tip.isEmpty {
-                Text(tip)
-                    .font(.system(size: 12))
-                    .lineSpacing(2)
-                    .padding(10)
-                    .background(hbAccent.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
-            } else if state.tip != nil {
-                Text("Add an API key in settings.")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .padding(12)
-        .background(.secondary.opacity(0.05), in: RoundedRectangle(cornerRadius: 12))
-    }
-
-    private var chat: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if !state.chat.isEmpty {
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 6) {
-                            ForEach(state.chat) { msg in
-                                ChatBubble(msg: msg)
-                            }
-                        }
-                    }
-                    .frame(maxHeight: 120)
-                    .onChange(of: state.chat.count) { _ in
-                        if let last = state.chat.last {
-                            proxy.scrollTo(last.id, anchor: .bottom)
-                        }
-                    }
-                }
-            }
-            HStack(spacing: 6) {
-                TextField("Ask coach…", text: $state.chatInput)
-                    .textFieldStyle(.plain)
-                    .font(.system(size: 12))
-                    .onSubmit { state.sendChat() }
-                    .disabled(state.chatBusy)
-                Button {
-                    state.sendChat()
-                } label: {
-                    Image(systemName: "arrow.up.circle.fill")
-                        .font(.system(size: 18))
-                        .foregroundStyle(state.chatInput.isEmpty ? .secondary : hbAccent)
-                }
-                .disabled(state.chatInput.isEmpty || state.chatBusy)
-            }
-            .padding(6)
-            .background(.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
-        }
-    }
-}
-
-private struct ChatBubble: View {
-    let msg: ChatMessage
-    var body: some View {
+    private var comingSoon: some View {
         HStack {
-            if msg.role == "user" { Spacer() }
-            Text(msg.text)
-                .font(.system(size: 11))
-                .lineSpacing(1.5)
-                .padding(6)
-                .background(msg.role == "user" ? hbAccent.opacity(0.15) : .secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 6))
-            if msg.role == "assistant" { Spacer() }
+            Spacer()
+            Text("🧠 Coach coming soon")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(hbAccent)
+                .padding(10)
+                .background(hbAccent.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
+            Spacer()
         }
     }
 }
