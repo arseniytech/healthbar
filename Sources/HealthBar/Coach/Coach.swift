@@ -68,7 +68,7 @@ final class Coach {
     }
 
     private static let systemPrompt = """
-    You are the coach inside a Mac menu bar widget called PulseBar. You coach \
+    You are the coach inside a Mac menu bar widget called HealthBar. You coach \
     this ONE person through their day with their tracker data. \
     You get a compact snapshot of their Google Health day plus who they are. \
     Write ONE short tip, 1-3 sentences, friendly, specific and actionable. \

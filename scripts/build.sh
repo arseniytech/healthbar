@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds PulseBar.app without Xcode: SwiftPM release build + manual bundle + ad-hoc sign.
+# Builds HealthBar.app without Xcode: SwiftPM release build + manual bundle + ad-hoc sign.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

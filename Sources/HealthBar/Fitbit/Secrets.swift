@@ -10,7 +10,7 @@ enum Secrets {
 
     private static var url: URL {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-            .appendingPathComponent("PulseBar", isDirectory: true)
+            .appendingPathComponent("HealthBar", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appendingPathComponent("secrets.json")
     }

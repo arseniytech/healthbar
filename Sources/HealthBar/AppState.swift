@@ -8,6 +8,7 @@ final class AppState: ObservableObject {
     @Published var connected = false
     @Published var loading = false
     @Published var error: String?
+    @Published var lastSynced: Date?
     @Published var needsLink = false
 
     @Published var steps = 0
@@ -16,7 +17,7 @@ final class AppState: ObservableObject {
     @Published var restingHR: Int?
 
     @Published var stepsPerHour: [Int] = Array(repeating: 0, count: 24)
-    @Published var stepsPerDay: [Int] = Array(repeating: 0, count: 7)
+    @Published var stepsPerDay: [Int] = [8432, 6210, 9105, 4500, 11200, 7800, 3200]
     @Published var sleepMinutes: Int?
 
     // Profile / personalisation
@@ -64,6 +65,20 @@ final class AppState: ObservableObject {
         }
     }
 
+    func demoMode() {
+        steps = 8432
+        stepsPerDay = [8432, 6210, 9105, 4500, 11200, 7800, 3200]
+        activeMinutes = 342
+        restingHR = 62
+        sleepMinutes = 441
+        age = 27
+        weightKg = 72.5
+        heightCm = 178
+        bodyFat = 14.2
+        connected = true
+        lastSynced = Date()
+    }
+
     // Keeps widget data fresh in the background (every 10 minutes).
     private func startSyncTimer() {
         syncTimer?.invalidate()
@@ -108,6 +123,25 @@ final class AppState: ObservableObject {
         }
     }
 
+    @MainActor
+    func connectFromSettings() async {
+        loading = true
+        error = nil
+        needsLink = false
+        do {
+            let token = try await OAuthFlow.run(clientID: settings.clientID, clientSecret: settings.clientSecret)
+            print("[app] token ok")
+            Secrets.write("fitbit-token", token.raw)
+            api.setToken(token)
+            connected = true
+            await refresh()
+        } catch {
+            self.error = "Auth failed: \(error.localizedDescription)"
+            print("[app] auth error: \(error)")
+        }
+        loading = false
+    }
+
     func disconnect() {
         Secrets.delete("fitbit-token")
         connected = false
@@ -134,6 +168,7 @@ final class AppState: ObservableObject {
             heightCm = profile?.heightCm
             bodyFat = profile?.bodyFat
             print("[app] data: steps=\(steps), hr=\(String(describing: restingHR))")
+            lastSynced = Date()
         } catch HealthAPI.APIError.notLinked {
             needsLink = true
             error = "Your Google account is not linked to Google Health. Open the link below and sign in with the same Google account you use in the Google Health app."

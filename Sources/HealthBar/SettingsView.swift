@@ -8,16 +8,18 @@ struct SettingsView: View {
     @State private var model = ""
     @State private var apiKey = ""
     @State private var saved = false
+    @State private var authInProgress = false
+    @State private var authError: String?
 
     var body: some View {
         Form {
             Section {
                 TextField("Client ID (Google Cloud)", text: $clientID)
                     .textFieldStyle(.roundedBorder)
-                    .font(.callout.monospaced())
+                    .font(.system(size: 13, design: .monospaced))
                 SecureField("Client secret", text: $clientSecret)
                     .textFieldStyle(.roundedBorder)
-                    .font(.callout.monospaced())
+                    .font(.system(size: 13, design: .monospaced))
                 Text("OAuth 2.0 Desktop app in Google Cloud Console. Scopes: activity_and_fitness, health_metrics_and_measurements, sleep, profile (all readonly).")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
@@ -26,6 +28,30 @@ struct SettingsView: View {
                         state.disconnect()
                     }
                     .tint(.red)
+                } else {
+                    Button {
+                        Task {
+                            authInProgress = true
+                            authError = nil
+                            await state.connectFromSettings()
+                            authInProgress = false
+                        }
+                    } label: {
+                        HStack {
+                            if authInProgress {
+                                ProgressView().controlSize(.small)
+                            }
+                            Text("Connect Google")
+                        }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.green)
+                    .disabled(authInProgress)
+                }
+                if let err = authError {
+                    Text(err)
+                        .font(.caption)
+                        .foregroundStyle(.red)
                 }
             } header: {
                 Text("Google Health")
